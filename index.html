@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#090f15" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DRIFT RADIO" />
+  <title>漂流電波日記 — DRIFT RADIO</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #090f15;
+      --bg-mid: #0e1720;
+      --panel: rgba(16, 25, 34, 0.78);
+      --panel-solid: #111a23;
+      --panel-recess: #0a1017;
+      --line: rgba(145, 178, 196, 0.16);
+      --line-strong: rgba(145, 178, 196, 0.28);
+      --amber: #f5a65b;
+      --amber-soft: rgba(245, 166, 91, 0.22);
+      --amber-glow: rgba(245, 166, 91, 0.45);
+      --teal: #6ec8be;
+      --teal-soft: rgba(110, 200, 190, 0.2);
+      --teal-glow: rgba(110, 200, 190, 0.45);
+      --ink: #eaf1f4;
+      --ink-dim: #92a7b5;
+      --ink-muted: #5d7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(ellipse 90% 55% at 50% 108%, rgba(42, 92, 102, 0.34), transparent 65%),
+        radial-gradient(ellipse 55% 40% at 85% 10%, rgba(245, 166, 91, 0.08), transparent 60%),
+        linear-gradient(180deg, #070c11 0%, #0b131b 55%, #0c1820 100%);
+      color: var(--ink);
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle CRT grid & scanlines */
+    .grid-backdrop {
+      background-image:
+        linear-gradient(rgba(130, 170, 190, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(130, 170, 190, 0.045) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    .scanlines::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.09) 0px,
+        rgba(0, 0, 0, 0.09) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.4;
+      border-radius: inherit;
+    }
+
+    /* Shell layout modes */
+    .app-stage {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0;
+      transition: padding 0.25s ease;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(ellipse 85% 45% at 50% 100%, rgba(56, 128, 130, 0.22), transparent 65%),
+        linear-gradient(180deg, rgba(11, 18, 25, 0.92), rgba(10, 18, 25, 0.96));
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-radius 0.28s ease,
+                  box-shadow 0.28s ease;
+    }
+
+    .app-stage.mode-mobile {
+      padding: 16px 12px 24px;
+    }
+
+    .app-stage.mode-mobile .app-shell {
+      width: 100%;
+      max-width: 396px;
+      min-height: 760px;
+      border-radius: 30px;
+      border: 1px solid rgba(155, 190, 210, 0.24);
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.65),
+        0 0 0 6px rgba(15, 23, 30, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    @media (max-width: 639px) {
+      .app-stage.mode-mobile {
+        padding: 0;
+      }
+      .app-stage.mode-mobile .app-shell {
+        max-width: 100%;
+        min-height: 100vh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+    }
+
+    /* Recessed hardware panels */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 14px 36px rgba(0, 0, 0, 0.34);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .recess {
+      background: linear-gradient(180deg, #070d13 0%, #0b131b 100%);
+      border: 1px solid rgba(145, 178, 196, 0.19);
+      box-shadow:
+        inset 0 3px 12px rgba(0, 0, 0, 0.65),
+        0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* Responsive internal layout driven by data-layout attribute */
+    .rx-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 156px;
+      gap: 16px;
+      align-items: start;
+    }
+    .tx-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.9fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .knob-rack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 12px;
+    }
+    .knob-rack-tx {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .top-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .coord-text {
+      display: inline;
+    }
+
+    .mode-mobile .rx-grid,
+    .mode-mobile .tx-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .mode-mobile .knob-rack {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      gap: 8px;
+      padding: 12px 8px;
+    }
+    .mode-mobile .knob-sync-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding-top: 2px;
+    }
+    .mode-mobile .top-bar-inner {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mode-mobile .brand-sub {
+      display: none;
+    }
+    .mode-mobile .footer-inner {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .mode-mobile .coord-text {
+      display: none;
+    }
+    .mode-mobile .tuner-wheel-wrap {
+      justify-content: center;
+    }
+    .mode-mobile .header-tabs {
+      order: 3;
+      width: 100%;
+      justify-content: center;
+    }
+    .mode-mobile .header-right {
+      margin-left: auto;
+    }
+    .mode-mobile .mode-switch-label {
+      display: none;
+    }
+
+    /* Glass frequency scale */
+    .freq-scale {
+      position: relative;
+      height: 112px;
+      cursor: ew-resize;
+      user-select: none;
+      touch-action: none;
+      overflow: hidden;
+    }
+    .mode-mobile .freq-scale {
+      height: 98px;
+    }
+
+    .needle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, #ffd1a0 0%, var(--amber) 45%, rgba(245, 166, 91, 0.25) 100%);
+      box-shadow: 0 0 12px var(--amber-glow), 0 0 4px var(--amber);
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 20;
+    }
+    .needle::before {
+      content: "";
+      position: absolute;
+      top: 48%;
+      left: 50%;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #ffd3a4;
+      border: 1.5px solid #3a210c;
+      box-shadow: 0 0 12px var(--amber);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Bottle signal blip */
+    .bottle-blip {
+      position: absolute;
+      bottom: 7px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      cursor: pointer;
+      z-index: 15;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .bottle-blip:hover {
+      transform: translateX(-50%) translateY(-2px) scale(1.06);
+    }
+    .bottle-blip.active {
+      filter: drop-shadow(0 0 10px var(--teal-glow));
+    }
+    @keyframes bob {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-3px) rotate(2deg); }
+    }
+    .bobbing {
+      animation: bob 3.8s ease-in-out infinite;
+    }
+
+    /* Rotary Knob */
+    .knob-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+      touch-action: none;
+    }
+    .knob-dial {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      cursor: ns-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mode-mobile .knob-dial {
+      width: 56px;
+      height: 56px;
+    }
+    .knob-cap {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 32% 28%, #34414c 0%, #1d262e 55%, #121920 100%);
+      border: 1px solid rgba(185, 210, 225, 0.2);
+      box-shadow:
+        0 6px 14px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 6px;
+      transition: box-shadow 0.15s ease;
+    }
+    .mode-mobile .knob-cap {
+      width: 38px;
+      height: 38px;
+      padding-top: 5px;
+    }
+    .knob-dial:hover .knob-cap {
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.65),
+        0 0 0 2px rgba(245, 166, 91, 0.25),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    }
+    .knob-pointer {
+      width: 2.5px;
+      height: 11px;
+      border-radius: 99px;
+      background: var(--amber);
+      box-shadow: 0 0 6px var(--amber-glow);
+    }
+
+    /* Knurled thumb wheel */
+    .wheel {
+      position: relative;
+      width: 148px;
+      height: 28px;
+      border-radius: 999px;
+      background:
+        linear-gradient(180deg, #0b1117 0%, #1e2a35 35%, #121b23 70%, #090e13 100%);
+      border: 1px solid rgba(165, 196, 214, 0.24);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      cursor: ew-resize;
+      user-select: none;
+      touch-action: none;
+    }
+    .wheel-ribs {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.02) 0px,
+        rgba(255, 255, 255, 0.02) 3px,
+        rgba(0, 0, 0, 0.55) 3px,
+        rgba(0, 0, 0, 0.55) 6px,
+        rgba(175, 210, 225, 0.14) 6px,
+        rgba(175, 210, 225, 0.14) 7px
+      );
+      background-size: 28px 100%;
+    }
+    .wheel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(8,13,18,0.88) 0%, transparent 22%, transparent 78%, rgba(8,13,18,0.88) 100%);
+      pointer-events: none;
+    }
+
+    /* Hold-to-intercept button */
+    .hold-btn {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    .hold-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(245, 166, 91, 0.22), rgba(245, 166, 91, 0.52));
+      pointer-events: none;
+      transition: width 0.05s linear;
+    }
+
+    /* Glowing amber CTA */
+    .btn-seal {
+      position: relative;
+      background: linear-gradient(180deg, rgba(245, 166, 91, 0.22) 0%, rgba(186, 108, 42, 0.28) 100%);
+      border: 1px solid rgba(245, 166, 91, 0.52);
+      color: #ffe3c4;
+      box-shadow: 0 0 24px rgba(245, 166, 91, 0.16), inset 0 1px 0 rgba(255, 232, 200, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .btn-seal:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(245, 166, 91, 0.3) 0%, rgba(186, 108, 42, 0.38) 100%);
+      box-shadow: 0 0 32px rgba(245, 166, 91, 0.28), inset 0 1px 0 rgba(255, 232, 200, 0.35);
+    }
+    .btn-seal:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+    .btn-seal:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Message frosted glass card */
+    .message-card {
+      position: relative;
+      background:
+        radial-gradient(ellipse 90% 80% at 50% 0%, rgba(110, 200, 190, 0.09), transparent 65%),
+        linear-gradient(180deg, rgba(30, 44, 54, 0.58) 0%, rgba(16, 26, 35, 0.72) 100%);
+      border: 1px solid rgba(160, 200, 214, 0.24);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* Sealing animation overlay */
+    @keyframes floatDownSeal {
+      0% { transform: translateY(-8px) scale(0.85); opacity: 0; }
+      25% { transform: translateY(0px) scale(1); opacity: 1; }
+      72% { transform: translateY(6px) scale(1.04) rotate(-4deg); opacity: 1; }
+      100% { transform: translateY(90px) scale(0.55) rotate(8deg); opacity: 0; }
+    }
+    .seal-anim-bottle {
+      animation: floatDownSeal 1.9s cubic-bezier(0.32, 0.08, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--amber-glow); }
+      50% { opacity: 0.5; box-shadow: 0 0 3px var(--amber-glow); }
+    }
+    .live-dot {
+      animation: pulseDot 2.4s ease-in-out infinite;
+    }
+
+    @keyframes toastIn {
+      from { transform: translate(-50%, 14px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-in {
+      animation: toastIn 0.24s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="app-stage mode-desktop">
+    <div id="shell" class="app-shell grid-backdrop scanlines">
+
+      <!-- TOP BAR -->
+      <header class="relative z-20 px-4 sm:px-6 pt-4 pb-3 border-b border-[color:var(--line)]">
+        <div class="top-bar-inner">
+          <!-- Brand -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="powerLed" class="w-2.5 h-2.5 rounded-full bg-[color:var(--amber)] live-dot shrink-0"></span>
+            <div class="leading-tight min-w-0">
+              <div class="flex items-baseline gap-2">
+                <span class="font-semibold tracking-[0.14em] text-sm sm:text-[15px] text-[color:var(--ink)]">DRIFT RADIO</span>
+                <span class="brand-sub text-[11px] tracking-[0.12em] text-[color:var(--ink-dim)]">漂流電波日記</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Center Tabs -->
+          <nav class="header-tabs flex items-center gap-1 p-1 rounded-full bg-[#0a1219]/90 border border-[color:var(--line)]" role="tablist">
+            <button id="tabRx" role="tab" aria-selected="true"
+              class="px-4 py-1.5 rounded-full text-xs font-medium tracking-wider transition-all cursor-pointer">
+              受信
+            </button>
+            <button id="tabTx" role="tab" aria-selected="false"
+              class="px-4 py-1.5 rounded-full text-xs font-medium tracking-wider transition-all cursor-pointer">
+              発信
+            </button>
+          </nav>
+
+          <!-- Right Controls -->
+          <div class="header-right flex items-center gap-2">
+            <!-- PC / Mobile Layout Toggle -->
+            <div class="flex items-center rounded-full p-0.5 bg-[#0a1219]/90 border border-[color:var(--line)]" title="画面レイアウト切替">
+              <button id="layoutDesktopBtn" type="button"
+                class="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer"
+                aria-label="PC横画面レイアウト">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="2" y="4" width="20" height="13" rx="2"/>
+                  <path d="M8 20h8M12 17v3"/>
+                </svg>
+                <span class="mode-switch-label">PC横</span>
+              </button>
+              <button id="layoutMobileBtn" type="button"
+                class="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer"
+                aria-label="スマホ縦画面レイアウト">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="7" y="2" width="10" height="20" rx="2"/>
+                  <path d="M11 18h2"/>
+                </svg>
+                <span class="mode-switch-label">スマホ縦</span>
+              </button>
+            </div>
+
+            <!-- Sealed count button -->
+            <button id="openSealedBtn" type="button"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] bg-[#0d1822] border border-[color:var(--line-strong)] hover:border-[color:var(--amber)]/50 transition-colors cursor-pointer whitespace-nowrap">
+              <svg class="w-3.5 h-3.5 text-[color:var(--teal)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M9 3h6v3l3 4v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9l3-4V3z"/>
+                <path d="M9 6h6"/>
+              </svg>
+              <span class="text-[color:var(--ink-dim)]">封印中</span>
+              <span id="sealedCountBadge" class="mono inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[color:var(--amber)] text-[#1c1005] font-bold text-[10px]">0</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN BODY -->
+      <main class="relative z-10 flex-1 px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-4">
+
+        <!-- ================= RECEIVER VIEW ================= -->
+        <section id="viewRx" class="flex-1 flex flex-col gap-4">
+          <div class="rx-grid">
+            <!-- Left / Main Tuner Column -->
+            <div class="flex flex-col gap-3.5 min-w-0">
+
+              <!-- Glass Frequency Scale -->
+              <div class="recess rounded-2xl p-3 pb-2.5">
+                <div class="flex items-center justify-between text-[11px] mb-1.5 px-0.5">
+                  <div class="flex items-center gap-2">
+                    <span class="mono text-[color:var(--amber)] font-semibold tracking-wider text-sm" id="rxFreqReadout">7.42 MHz</span>
+                    <span id="rxStatusPill" class="px-2 py-0.5 rounded-full text-[10px] tracking-wider border border-[color:var(--line)] text-[color:var(--ink-dim)]">探査中</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-[color:var(--ink-muted)]">同調率</span>
+                    <div class="w-16 h-1.5 rounded-full bg-[#13202a] overflow-hidden border border-[color:var(--line)]">
+                      <div id="signalBar" class="h-full bg-gradient-to-r from-[color:var(--teal)] to-[color:var(--amber)] transition-all duration-100" style="width: 0%"></div>
+                    </div>
+                    <span id="signalPct" class="mono text-[10px] w-7 text-right text-[color:var(--ink-dim)]">0%</span>
+                  </div>
+                </div>
+
+                <div id="freqScale" class="freq-scale rounded-xl bg-[#070d12]/80 border border-[color:var(--line)]" role="slider" aria-label="周波数チューニング" aria-valuemin="3" aria-valuemax="15" aria-valuenow="7.42" tabindex="0">
+                  <div id="scaleTicks" class="absolute inset-0 pointer-events-none"></div>
+                  <div id="bottleLayer" class="absolute inset-0"></div>
+                  <div id="needle" class="needle" style="left: 36.8%"></div>
+                </div>
+
+                <!-- Quick jump dots to arrived bottles -->
+                <div class="flex items-center justify-between gap-2 mt-2 px-0.5">
+                  <span class="text-[10px] text-[color:var(--ink-muted)]">漂着した信号をタップ、または目盛りをドラッグ</span>
+                  <div id="arrivedQuickList" class="flex items-center gap-1.5 flex-wrap justify-end"></div>
+                </div>
+              </div>
+
+              <!-- Live Oscilloscope -->
+              <div class="recess rounded-2xl px-3 py-2.5 relative overflow-hidden">
+                <div class="flex items-center justify-between text-[10px] text-[color:var(--ink-muted)] mb-1 px-0.5">
+                  <span class="tracking-widest mono">OSCILLOSCOPE / LIVE WAVE</span>
+                  <span id="audioStateLabel" class="mono text-[color:var(--ink-dim)]">AUDIO STANDBY</span>
+                </div>
+                <canvas id="scopeCanvas" class="w-full h-[76px] block rounded-lg"></canvas>
+              </div>
+
+              <!-- Frosted Message Card -->
+              <div id="messageCard" class="message-card rounded-2xl p-4 sm:p-5 min-h-[168px] flex flex-col justify-between transition-all duration-200">
+                <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+                  <div id="msgMeta" class="mono text-[11px] text-[color:var(--ink-dim)] tracking-wide">
+                    --.--.-- · --.-- MHz
+                  </div>
+                  <span id="msgBottleId" class="mono text-[10px] px-2 py-0.5 rounded-full border border-[color:var(--line)] text-[color:var(--ink-muted)]">
+                    NO SIGNAL
+                  </span>
+                </div>
+
+                <p id="msgText" class="text-[15px] sm:text-[16px] leading-[1.8] tracking-wide text-[color:var(--ink)] my-1 transition-all duration-150 whitespace-pre-wrap">
+                  ダイヤルを回して、電波の海に漂う過去の記録を受信してください。
+                </p>
+
+                <div class="flex items-center justify-between gap-2 pt-3 mt-2 border-t border-[color:var(--line)] flex-wrap">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <button id="playAudioBtn" type="button"
+                      class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs border border-[color:var(--teal)]/45 bg-[color:var(--teal)]/10 hover:bg-[color:var(--teal)]/20 text-[#d4f7f2] transition-all cursor-pointer">
+                      <svg id="playIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"/>
+                      </svg>
+                      <span id="playAudioLabel">音声を聞く</span>
+                    </button>
+                    <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0a141c]/80 border border-[color:var(--line)] text-[10px] text-[color:var(--ink-dim)]" title="マスター音量">
+                      <span>音量</span>
+                      <input id="masterVolSlider" type="range" min="0" max="100" value="85" class="w-16 h-1 accent-[#f5a65b] cursor-pointer" aria-label="マスター音量" />
+                      <span id="masterVolVal" class="mono w-7 text-right">85%</span>
+                    </label>
+                    <button id="testToneBtn" type="button"
+                      class="px-2.5 py-1 rounded-full text-[10px] border border-[color:var(--line-strong)] bg-[#0b151e] text-[color:var(--ink-dim)] hover:text-[#ffe3c4] hover:border-[color:var(--amber)]/45 transition-colors cursor-pointer">
+                      テスト音
+                    </button>
+                  </div>
+                  <span id="msgMoodTag" class="text-[11px] text-[color:var(--ink-muted)]">待機中</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right / Compact Knob Rack -->
+            <aside class="panel rounded-2xl knob-rack">
+              <div class="knob-unit">
+                <div class="knob-dial" data-knob="rx-nature" role="slider" aria-label="波と雨" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div>
+                <div class="text-center leading-tight">
+                  <div class="text-[11px] text-[color:var(--ink-dim)]">波と雨</div>
+                  <div class="mono text-[10px] text-[color:var(--ink-muted)]" data-knob-val="rx-nature">55%</div>
+                </div>
+              </div>
+
+              <div class="knob-unit">
+                <div class="knob-dial" data-knob="rx-noise" role="slider" aria-label="ノイズ" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div>
+                <div class="text-center leading-tight">
+                  <div class="text-[11px] text-[color:var(--ink-dim)]">ノイズ</div>
+                  <div class="mono text-[10px] text-[color:var(--ink-muted)]" data-knob-val="rx-noise">30%</div>
+                </div>
+              </div>
+
+              <div class="knob-unit">
+                <div class="knob-dial" data-knob="rx-warmth" role="slider" aria-label="温度" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div>
+                <div class="text-center leading-tight">
+                  <div class="text-[11px] text-[color:var(--ink-dim)]">温度</div>
+                  <div class="mono text-[10px] text-[color:var(--ink-muted)]" data-knob-val="rx-warmth">60%</div>
+                </div>
+              </div>
+
+              <div class="knob-sync-wrap pt-1">
+                <button id="syncPresetBtn" type="button"
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] border border-[color:var(--amber)]/40 bg-[color:var(--amber)]/10 hover:bg-[color:var(--amber)]/20 text-[#ffe2c2] transition-colors cursor-pointer">
+                  <span class="w-2 h-2 rounded-full bg-[color:var(--amber)]"></span>
+                  当時の音に同期
+                </button>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Receiver Bottom Control Strip -->
+          <div class="mt-auto pt-3 border-t border-[color:var(--line)]">
+            <div class="footer-inner">
+              <!-- Hold to intercept -->
+              <button id="holdInterceptBtn" type="button"
+                class="hold-btn flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs border border-[color:var(--amber)]/38 bg-[#121d26] text-[#f5d5b0] hover:border-[color:var(--amber)]/70 transition-colors cursor-pointer">
+                <span id="holdFill" class="hold-fill"></span>
+                <svg class="relative z-10 w-3.5 h-3.5 text-[color:var(--amber)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 7v5l3 2"/>
+                </svg>
+                <span id="holdLabel" class="relative z-10">長押しで強制傍受</span>
+              </button>
+
+              <span class="coord-text mono text-[10px] tracking-[0.14em] text-[color:var(--ink-muted)]">
+                35.6762° N / 139.6503° E · DRIFTING SIGNAL
+              </span>
+
+              <!-- Knurled Tuning Wheel + Nudge -->
+              <div class="tuner-wheel-wrap flex items-center gap-2">
+                <button id="nudgeDownBtn" type="button" class="w-7 h-7 rounded-full border border-[color:var(--line)] bg-[#0f1a24] text-[color:var(--ink-dim)] hover:text-[color:var(--amber)] hover:border-[color:var(--amber)]/40 text-xs cursor-pointer" aria-label="周波数を下げる">◀</button>
+                <div id="tuningWheel" class="wheel" title="左右にドラッグして微調整">
+                  <div id="wheelRibs" class="wheel-ribs"></div>
+                </div>
+                <button id="nudgeUpBtn" type="button" class="w-7 h-7 rounded-full border border-[color:var(--line)] bg-[#0f1a24] text-[color:var(--ink-dim)] hover:text-[color:var(--amber)] hover:border-[color:var(--amber)]/40 text-xs cursor-pointer" aria-label="周波数を上げる">▶</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TRANSMITTER VIEW ================= -->
+        <section id="viewTx" class="hidden flex-1 flex flex-col gap-4">
+          <div class="tx-grid">
+            <!-- Writing / Sealing Card -->
+            <div class="panel rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4 relative overflow-hidden">
+              <!-- Animation overlay when sealing -->
+              <div id="sealOverlay" class="hidden absolute inset-0 z-30 bg-[#080f16]/88 backdrop-blur-md flex flex-col items-center justify-center gap-3">
+                <div class="seal-anim-bottle flex flex-col items-center">
+                  <svg class="w-16 h-16 text-[color:var(--amber)] drop-shadow-[0_0_20px_rgba(245,166,91,0.55)]" viewBox="0 0 48 64" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 4h12v7l8 11v30a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V22l8-11V4z" fill="rgba(110,200,190,0.18)"/>
+                    <path d="M18 8h12" stroke="#f5d5b0" stroke-width="3"/>
+                    <rect x="18" y="29" width="12" height="17" rx="2" fill="rgba(245,166,91,0.28)" stroke="rgba(255,220,175,0.7)"/>
+                    <path d="M21 34h6M21 39h6" stroke="#ffe4c4" stroke-width="1.5"/>
+                  </svg>
+                </div>
+                <p id="sealStatusText" class="text-sm tracking-widest text-[#ffe3c4]">封印中… 電波の海へ放流しています</p>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 flex-wrap pb-3 border-b border-[color:var(--line)]">
+                <div class="flex items-center gap-2 text-xs text-[color:var(--ink-dim)]">
+                  <svg class="w-4 h-4 text-[color:var(--amber)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M2 12h3l2-6 4 12 3-9 2 3h6"/>
+                  </svg>
+                  <span>周波数 <strong id="txFreqLabel" class="mono text-[color:var(--amber)]">9.18 MHz</strong> に割り当て</span>
+                  <button id="rerollFreqBtn" type="button" class="px-2 py-0.5 rounded-full text-[10px] border border-[color:var(--line)] hover:border-[color:var(--amber)]/50 text-[color:var(--ink-dim)] cursor-pointer">再抽選</button>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] text-[color:var(--ink-muted)]">
+                  <label for="driftSelect" class="sr-only">漂流期間</label>
+                  <select id="driftSelect" class="bg-[#0b141c] border border-[color:var(--line)] rounded-full px-2.5 py-1 text-[11px] text-[color:var(--ink-dim)] outline-none cursor-pointer">
+                    <option value="random">開封: ランダム (3日〜半年後)</option>
+                    <option value="quick">開封: 体験モード (約12秒後に漂着)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex-1 flex flex-col gap-2">
+                <textarea id="txInput" maxlength="220" rows="5"
+                  placeholder="今日はやけに星がよく見えた。&#10;うまく言葉にできないけど、こういう静かな夜は覚えておきたい。"
+                  class="w-full flex-1 min-h-[145px] resize-none bg-transparent text-[15px] sm:text-[17px] leading-[1.9] tracking-wide text-[color:var(--ink)] placeholder:text-[color:var(--ink-muted)] outline-none border-b border-[color:var(--line)] focus:border-[color:var(--amber)]/40 pb-3 transition-colors"></textarea>
+                <div class="flex items-center justify-between text-[11px] text-[color:var(--ink-muted)]">
+                  <span>送信するとすぐに封印され、漂着するまで読めなくなります</span>
+                  <span id="charCount" class="mono">0 / 220</span>
+                </div>
+              </div>
+
+              <button id="sealSendBtn" type="button" class="btn-seal w-full py-3 px-4 rounded-full text-sm font-medium tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M9 3h6v3l3 4v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9l3-4V3z"/>
+                  <path d="M12 12v5M9.5 14.5h5"/>
+                </svg>
+                封印して電波の海へ流す
+              </button>
+            </div>
+
+            <!-- Soundscape Synth Panel -->
+            <aside class="panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs tracking-[0.14em] text-[color:var(--ink-dim)]">音響調律 / SOUNDSCAPE</span>
+                <button id="previewSoundBtn" type="button"
+                  class="flex items-center gap-2 px-3 py-1 rounded-full text-[11px] border border-[color:var(--line-strong)] bg-[#0b141c] text-[color:var(--ink-dim)] hover:text-[#ffe3c4] transition-colors cursor-pointer">
+                  <span id="previewDot" class="w-2 h-2 rounded-full bg-[color:var(--ink-muted)]"></span>
+                  <span id="previewLabel">試聴</span>
+                </button>
+              </div>
+
+              <div class="knob-rack-tx py-1">
+                <div class="knob-unit">
+                  <div class="knob-dial" data-knob="tx-warmth" role="slider" aria-label="静けさ・温度" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div>
+                  <div class="text-center leading-tight">
+                    <div class="text-[11px] text-[color:var(--ink-dim)]">温度</div>
+                    <div class="mono text-[10px] text-[color:var(--ink-muted)]" data-knob-val="tx-warmth">65%</div>
+                  </div>
+                </div>
+                <div class="knob-unit">
+                  <div class="knob-dial" data-knob="tx-nature" role="slider" aria-label="雨と波" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div>
+                  <div class="text-center leading-tight">
+                    <div class="text-[11px] text-[color:var(--ink-dim)]">雨と波</div>
+                    <div class="mono text-[10px] text-[color:var(--ink-muted)]" data-knob-val="tx-nature">50%</div>
+                  </div>
+                </div>
+                <div class="knob-unit">
+                  <div class="knob-dial" data-knob="tx-noise" role="slider" aria-label="アナログ雑音" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div>
+                  <div class="text-center leading-tight">
+                    <div class="text-[11px] text-[color:var(--ink-dim)]">雑音</div>
+                    <div class="mono text-[10px] text-[color:var(--ink-muted)]" data-knob-val="tx-noise">25%</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="recess rounded-xl p-2.5">
+                <canvas id="txScopeCanvas" class="w-full h-[84px] block rounded-md"></canvas>
+              </div>
+
+              <div class="text-[11px] text-[color:var(--ink-muted)] leading-relaxed">
+                今日の気分ラベル：<span id="txMoodPreview" class="text-[color:var(--teal)]">星降る静寂と遠い波</span>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Drifting Ocean Timeline -->
+          <div class="mt-auto pt-3 border-t border-[color:var(--line)]">
+            <div class="flex items-center justify-between text-[10px] text-[color:var(--ink-muted)] mb-1">
+              <span class="tracking-widest mono">OCEAN TIMELINE · 漂流中のボトル</span>
+              <span id="txOceanSummary">タップして詳細を表示</span>
+            </div>
+            <div id="oceanTimeline" class="relative h-[52px] rounded-xl bg-[#09121a]/70 border border-[color:var(--line)] overflow-hidden">
+              <svg class="absolute inset-0 w-full h-full opacity-45 pointer-events-none" viewBox="0 0 800 52" preserveAspectRatio="none">
+                <path d="M0 30 Q 100 18, 200 30 T 400 30 T 600 30 T 800 30" fill="none" stroke="rgba(110,200,190,0.45)" stroke-width="1.2" stroke-dasharray="4 5"/>
+              </svg>
+              <div id="oceanBottleDots" class="absolute inset-0"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Sealed Bottles Modal / Sheet -->
+  <div id="sealedModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel rounded-2xl w-full max-w-md max-h-[82vh] flex flex-col overflow-hidden border border-[color:var(--line-strong)]">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-[color:var(--line)]">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[color:var(--teal)]"></span>
+          <h2 class="text-sm font-medium tracking-wider">電波の海を漂流中のボトル</h2>
+        </div>
+        <button id="closeSealedModal" type="button" class="text-[color:var(--ink-dim)] hover:text-[color:var(--ink)] px-2 py-1 text-lg leading-none cursor-pointer" aria-label="閉じる">×</button>
+      </div>
+      <div id="sealedList" class="p-4 space-y-2.5 overflow-y-auto flex-1"></div>
+      <div class="px-4 py-3 border-t border-[color:var(--line)] flex items-center justify-between gap-2 bg-[#0a1219]/60">
+        <button id="accelerateOneBtn" type="button"
+          class="px-3 py-1.5 rounded-full text-[11px] border border-[color:var(--teal)]/45 bg-[color:var(--teal)]/10 text-[#d4f7f2] hover:bg-[color:var(--teal)]/20 transition-colors cursor-pointer">
+          潮を早める（1件を今すぐ漂着）
+        </button>
+        <button id="resetDemoBtn" type="button" class="text-[11px] text-[color:var(--ink-muted)] hover:text-[color:var(--ink-dim)] cursor-pointer">
+          初期データに戻す
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] px-4 py-2 rounded-2xl text-xs text-center leading-relaxed border border-[color:var(--amber)]/45 bg-[#111c26]/95 text-[#ffe6c9] shadow-2xl toast-in"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'drift_radio_entries_v1';
+      const FREQ_MIN = 3.0;
+      const FREQ_MAX = 15.0;
+      const LOCK_RADIUS = 0.55; // MHz distance where signal begins emerging
+
+      const DEFAULT_ENTRIES = [
+        {
+          id: '041',
+          freq: 4.18,
+          createdAt: Date.now() - 1000 * 60 * 60 * 24 * 32,
+          arriveAt: Date.now() - 1000 * 60 * 60 * 24 * 12,
+          text: '深夜のベランダは少しだけ海の匂いがした。洗濯物を取り込みながら、来月のことは明日の自分に任せようと思った。',
+          params: { nature: 68, noise: 22, warmth: 58 },
+          mood: '遠い潮風と静寂'
+        },
+        {
+          id: '084',
+          freq: 7.42,
+          createdAt: Date.now() - 1000 * 60 * 60 * 24 * 19,
+          arriveAt: Date.now() - 1000 * 60 * 60 * 24 * 3,
+          text: '雨が少し冷たくなった夜。コンビニの温かいお茶が妙に染みた。明日はもう少し早く起きよう。',
+          params: { nature: 82, noise: 28, warmth: 46 },
+          mood: '雨と遠い波'
+        },
+        {
+          id: '107',
+          freq: 11.86,
+          createdAt: Date.now() - 1000 * 60 * 60 * 24 * 45,
+          arriveAt: Date.now() - 1000 * 60 * 60 * 2,
+          text: '帰り道の踏切でずっと星を見ていた。理由もなく少しだけ嬉しくて、こういう日ほどあとで忘れたくない。',
+          params: { nature: 34, noise: 18, warmth: 84 },
+          mood: '灯台のような温もり'
+        },
+        {
+          id: '112',
+          freq: 5.94,
+          createdAt: Date.now() - 1000 * 60 * 60 * 24 * 4,
+          arriveAt: Date.now() + 1000 * 60 * 60 * 24 * 6,
+          text: '眠れなくて古いアルバムを開いた。あの頃の自分が思っていたより、今は意外と悪くない場所にいる気がする。',
+          params: { nature: 54, noise: 36, warmth: 72 },
+          mood: '薄曇りの記憶'
+        },
+        {
+          id: '118',
+          freq: 9.64,
+          createdAt: Date.now() - 1000 * 60 * 60 * 24 * 2,
+          arriveAt: Date.now() + 1000 * 60 * 60 * 24 * 18,
+          text: '今日は仕事が早めに終わって、夕焼けをちゃんと見た。オレンジ色が消えるまでの10分間がご褒美だった。',
+          params: { nature: 42, noise: 15, warmth: 90 },
+          mood: '茜色の残響'
+        },
+        {
+          id: '121',
+          freq: 13.52,
+          createdAt: Date.now() - 1000 * 60 * 60 * 8,
+          arriveAt: Date.now() + 1000 * 60 * 60 * 24 * 44,
+          text: 'コーヒーを淹れすぎて手が震えた。でも音楽をかけて机を片付けたら、ちょっとだけ世界が整った。',
+          params: { nature: 28, noise: 48, warmth: 55 },
+          mood: '砂嵐のすき間'
+        }
+      ];
+
+      function cloneDefaults() {
+        return DEFAULT_ENTRIES.map(e => ({ ...e, params: { ...e.params } }));
+      }
+
+      function loadEntries() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDefaults();
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        } catch (err) {}
+        return cloneDefaults();
+      }
+
+      function saveEntries() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entries));
+        } catch (err) {}
+      }
+
+      const state = {
+        view: 'rx',
+        layout: window.innerWidth < 640 ? 'mobile' : 'desktop',
+        entries: loadEntries(),
+        freq: 7.42,
+        targetFreq: 7.42,
+        rxParams: { nature: 82, noise: 28, warmth: 46 },
+        txParams: { nature: 50, noise: 25, warmth: 65 },
+        txFreq: 9.18,
+        audioActive: false,
+        previewActive: false,
+        volume: 0.85,
+        wheelOffset: 0
+      };
+
+      // ================= AUDIO ENGINE (Web Audio + HTML5 WAV Fallback) =================
+      function encodeWavDataUrl(samples, sampleRate) {
+        const len = samples.length;
+        const buf = new ArrayBuffer(44 + len * 2);
+        const view = new DataView(buf);
+        const writeStr = (off, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+        };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + len * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, len * 2, true);
+        let offset = 44;
+        for (let i = 0; i < len; i++, offset += 2) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        }
+        try {
+          if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+            return { url: URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })), isBlob: true };
+          }
+        } catch (_) {}
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        }
+        return { url: 'data:audio/wav;base64,' + btoa(bin), isBlob: false };
+      }
+
+      class RadioAudioEngine {
+        constructor() {
+          this.mode = null; // 'webaudio' | 'wav' | null
+          this.ctx = null;
+          this.master = null;
+          this.compressor = null;
+          this.analyser = null;
+          this.waveData = null;
+          this.rainGain = null;
+          this.rainFilter = null;
+          this.staticGain = null;
+          this.staticFilter = null;
+          this.toneGain = null;
+          this.toneOsc = null;
+          this.padGain = null;
+          this.padFilter = null;
+          this.padOscs = [];
+          this.ready = false;
+          this.lastError = null;
+          // HTML5 Audio WAV fallback state
+          this.elLoop = null;
+          this.elChime = null;
+          this.loopBlobUrl = null;
+          this.chimeBlobUrl = null;
+          this.lastWavKey = '';
+          this.wavTimer = null;
+          this.wavPlaying = false;
+        }
+
+        getStatusText() {
+          if (this.lastError) return 'AUDIO RESTRICTED';
+          if (this.mode === 'wav') {
+            return this.wavPlaying ? 'AUDIO LIVE (WAV)' : 'AUDIO READY (WAV)';
+          }
+          if (!this.ready || !this.ctx) {
+            return (window.AudioContext || window.webkitAudioContext) ? 'AUDIO STANDBY' : 'WAV FALLBACK READY';
+          }
+          if (this.ctx.state === 'suspended') return 'AUDIO SUSPENDED';
+          return (state.audioActive || state.previewActive) ? 'AUDIO LIVE' : 'AUDIO READY';
+        }
+
+        _initWavFallback() {
+          try {
+            if (typeof Audio === 'undefined') {
+              this.lastError = 'このプレビュー環境では音声再生APIが制限されています。HTMLファイルをChromeやSafariで直接開くと再生できます。';
+              return false;
+            }
+            if (!this.elLoop) {
+              this.elLoop = new Audio();
+              this.elLoop.loop = true;
+              this.elLoop.preload = 'auto';
+            }
+            if (!this.elChime) {
+              this.elChime = new Audio();
+              this.elChime.preload = 'auto';
+            }
+            this.mode = 'wav';
+            this.ready = true;
+            this.lastError = null;
+            return true;
+          } catch (err) {
+            this.lastError = 'このプレビュー環境では音声再生が制限されています。Safari/Chromeで直接開いてお試しください。';
+            return false;
+          }
+        }
+
+        ensure() {
+          if (this.mode === 'wav' && this.ready) return true;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) {
+            return this._initWavFallback();
+          }
+          try {
+            if (!this.ready) {
+              this.ctx = new AC();
+              this.mode = 'webaudio';
+              this.ctx.onstatechange = () => {
+                const label = $('audioStateLabel');
+                if (label) {
+                  const s = this.getStatusText();
+                  label.textContent = s;
+                  label.style.color = s.startsWith('AUDIO LIVE') ? 'var(--teal)' : (s.includes('SUSPENDED') || s.includes('RESTRICTED') ? 'var(--amber)' : 'var(--ink-dim)');
+                }
+              };
+
+              this.compressor = this.ctx.createDynamicsCompressor();
+              this.compressor.threshold.value = -16;
+              this.compressor.knee.value = 18;
+              this.compressor.ratio.value = 4;
+              this.compressor.attack.value = 0.01;
+              this.compressor.release.value = 0.15;
+
+              this.master = this.ctx.createGain();
+              this.master.gain.value = 0.0001;
+
+              this.analyser = this.ctx.createAnalyser();
+              this.analyser.fftSize = 256;
+              this.waveData = new Uint8Array(this.analyser.frequencyBinCount);
+
+              this.master.connect(this.compressor);
+              this.compressor.connect(this.analyser);
+              this.analyser.connect(this.ctx.destination);
+
+              // Brown-ish noise for rain/ocean waves
+              const bufSize = this.ctx.sampleRate * 3;
+              const brownBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+              const bd = brownBuf.getChannelData(0);
+              let last = 0;
+              for (let i = 0; i < bufSize; i++) {
+                const white = Math.random() * 2 - 1;
+                last = (last + 0.025 * white) / 1.025;
+                bd[i] = Math.max(-1, Math.min(1, last * 4.5));
+              }
+              const rainSrc = this.ctx.createBufferSource();
+              rainSrc.buffer = brownBuf;
+              rainSrc.loop = true;
+
+              this.rainFilter = this.ctx.createBiquadFilter();
+              this.rainFilter.type = 'lowpass';
+              this.rainFilter.frequency.value = 720;
+
+              // Slow ocean swell LFO
+              const lfo = this.ctx.createOscillator();
+              const lfoGain = this.ctx.createGain();
+              lfo.frequency.value = 0.16;
+              lfoGain.gain.value = 280;
+              lfo.connect(lfoGain);
+              lfoGain.connect(this.rainFilter.frequency);
+              lfo.start();
+
+              this.rainGain = this.ctx.createGain();
+              this.rainGain.gain.value = 0.0;
+              rainSrc.connect(this.rainFilter);
+              this.rainFilter.connect(this.rainGain);
+              this.rainGain.connect(this.master);
+              rainSrc.start();
+
+              // White static noise for shortwave crackle
+              const whiteBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+              const wd = whiteBuf.getChannelData(0);
+              for (let i = 0; i < bufSize; i++) {
+                const crackle = Math.random() > 0.995 ? (Math.random() * 2 - 1) * 1.4 : 0;
+                wd[i] = (Math.random() * 2 - 1) * 0.42 + crackle;
+              }
+              const staticSrc = this.ctx.createBufferSource();
+              staticSrc.buffer = whiteBuf;
+              staticSrc.loop = true;
+
+              this.staticFilter = this.ctx.createBiquadFilter();
+              this.staticFilter.type = 'bandpass';
+              this.staticFilter.frequency.value = 1750;
+              this.staticFilter.Q.value = 1.1;
+
+              this.staticGain = this.ctx.createGain();
+              this.staticGain.gain.value = 0.0;
+              staticSrc.connect(this.staticFilter);
+              this.staticFilter.connect(this.staticGain);
+              this.staticGain.connect(this.master);
+              staticSrc.start();
+
+              // Subtle heterodyne tuning whistle
+              this.toneOsc = this.ctx.createOscillator();
+              this.toneOsc.type = 'sine';
+              this.toneOsc.frequency.value = 880;
+              this.toneGain = this.ctx.createGain();
+              this.toneGain.gain.value = 0.0;
+              this.toneOsc.connect(this.toneGain);
+              this.toneGain.connect(this.master);
+              this.toneOsc.start();
+
+              // Ambient warm harmonic pad
+              this.padFilter = this.ctx.createBiquadFilter();
+              this.padFilter.type = 'lowpass';
+              this.padFilter.frequency.value = 680;
+              this.padGain = this.ctx.createGain();
+              this.padGain.gain.value = 0.0;
+              this.padFilter.connect(this.padGain);
+              this.padGain.connect(this.master);
+
+              [174.61, 220.0, 261.63, 329.63].forEach((f, idx) => {
+                const osc = this.ctx.createOscillator();
+                osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+                osc.frequency.value = f;
+                const g = this.ctx.createGain();
+                g.gain.value = idx === 0 ? 0.36 : 0.22;
+                osc.connect(g);
+                g.connect(this.padFilter);
+                osc.start();
+                this.padOscs.push(osc);
+              });
+
+              this.ready = true;
+            }
+
+            if (this.ctx.state === 'suspended') {
+              const p = this.ctx.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+
+            try {
+              const unlockBuf = this.ctx.createBuffer(1, 1, 22050);
+              const src = this.ctx.createBufferSource();
+              src.buffer = unlockBuf;
+              src.connect(this.ctx.destination);
+              src.start(0);
+            } catch (_) {}
+
+            return true;
+          } catch (err) {
+            // Fall back seamlessly to HTML5 WAV playback if AudioContext fails
+            return this._initWavFallback();
+          }
+        }
+
+        _renderLoopWav(params, lock) {
+          const sr = 16000;
+          const dur = 3.0;
+          const len = Math.floor(sr * dur);
+          const samples = new Float32Array(len);
+
+          const nature = params.nature / 100;
+          const noise = params.noise / 100;
+          const warmth = params.warmth / 100;
+          const clarity = state.view === 'tx' ? 1 : (0.22 + 0.78 * lock);
+          const offSignal = state.view === 'tx' ? 0 : (1 - lock);
+          const freqs = warmth > 0.5
+            ? [174.61, 220.0, 261.63, 329.63]
+            : [146.83, 174.61, 220.0, 261.63];
+
+          let brown = 0;
+          let lp = 0;
+          const fadeSamples = Math.floor(sr * 0.18);
+          for (let i = 0; i < len; i++) {
+            const t = i / sr;
+            const white = Math.random() * 2 - 1;
+            brown = (brown + 0.03 * white) / 1.03;
+            const swell = 0.65 + 0.35 * Math.sin(2 * Math.PI * t / dur);
+            const rain = brown * 3.2 * nature * (0.35 + 0.55 * clarity) * swell;
+
+            lp = lp + (white - lp) * (0.25 + offSignal * 0.25);
+            const crackle = Math.random() > 0.996 ? white * 0.8 : 0;
+            const staticSig = (lp * 0.35 + crackle * 0.25) * (0.06 + noise * 0.35 + offSignal * 0.42);
+
+            let pad = 0;
+            for (let k = 0; k < freqs.length; k++) {
+              // Align harmonic cycles gently with loop window to reduce seam
+              const f = Math.round(freqs[k] * dur) / dur;
+              pad += Math.sin(2 * Math.PI * f * t) * (k === 0 ? 0.32 : 0.18);
+            }
+            pad *= (0.24 + warmth * 0.42) * clarity;
+
+            let env = 1;
+            if (i < fadeSamples) env = i / fadeSamples;
+            else if (i > len - fadeSamples) env = (len - i) / fadeSamples;
+
+            samples[i] = Math.tanh((rain + staticSig + pad) * 0.95) * env;
+          }
+          return encodeWavDataUrl(samples, sr);
+        }
+
+        _updateWav(params, lock, active) {
+          if (!this.elLoop) return;
+          if (!active) {
+            this.elLoop.pause();
+            this.wavPlaying = false;
+            return;
+          }
+          this.elLoop.volume = Math.max(0, Math.min(1, state.volume));
+          const key = `${Math.round(params.nature/10)}-${Math.round(params.noise/10)}-${Math.round(params.warmth/10)}-${Math.round(lock*5)}-${state.view}`;
+
+          const apply = () => {
+            if (!state.audioActive && !state.previewActive) return;
+            if (key !== this.lastWavKey || !this.elLoop.src) {
+              this.lastWavKey = key;
+              const prevBlob = this.loopBlobUrl;
+              const { url, isBlob } = this._renderLoopWav(params, lock);
+              this.loopBlobUrl = isBlob ? url : null;
+              this.elLoop.src = url;
+              if (prevBlob) {
+                setTimeout(() => { try { URL.revokeObjectURL(prevBlob); } catch (_) {} }, 500);
+              }
+            }
+            const p = this.elLoop.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                this.wavPlaying = true;
+                this.lastError = null;
+                updatePlayBtn();
+              }).catch(() => {
+                this.wavPlaying = false;
+                this.lastError = 'このプレビュー画面が音声再生をブロックしています。HTMLをChrome/Safariで直接開くと音が鳴ります。';
+                updatePlayBtn();
+                showToast(this.lastError);
+              });
+            } else {
+              this.wavPlaying = true;
+              updatePlayBtn();
+            }
+          };
+
+          if (!this.elLoop.src) {
+            apply();
+          } else {
+            clearTimeout(this.wavTimer);
+            this.wavTimer = setTimeout(apply, 160);
+          }
+        }
+
+        update(params, lock, active) {
+          if (!this.ready) return;
+          if (this.mode === 'wav') {
+            this._updateWav(params, lock, active);
+            return;
+          }
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (!active) {
+            this.master.gain.setTargetAtTime(0.0001, now, 0.12);
+            return;
+          }
+          const vol = Math.max(0, Math.min(1, state.volume));
+          this.master.gain.setTargetAtTime(Math.max(0.0001, 0.95 * vol), now, 0.08);
+
+          const nature = params.nature / 100;
+          const noise = params.noise / 100;
+          const warmth = params.warmth / 100;
+
+          const clarity = state.view === 'tx' ? 1 : (0.22 + 0.78 * lock);
+          const offSignal = state.view === 'tx' ? 0 : (1 - lock);
+
+          this.rainGain.gain.setTargetAtTime(nature * (0.35 + 0.55 * clarity), now, 0.08);
+          this.rainFilter.frequency.setTargetAtTime(380 + nature * 920 + warmth * 320, now, 0.1);
+
+          this.staticGain.gain.setTargetAtTime(0.05 + noise * 0.34 + offSignal * 0.42, now, 0.07);
+          this.staticFilter.frequency.setTargetAtTime(1100 + offSignal * 1200 + noise * 600, now, 0.1);
+
+          const edge = offSignal > 0.08 && offSignal < 0.72 ? (1 - Math.abs(offSignal - 0.38) / 0.38) : 0;
+          this.toneGain.gain.setTargetAtTime(edge * 0.045, now, 0.06);
+          this.toneOsc.frequency.setTargetAtTime(540 + offSignal * 1350, now, 0.06);
+
+          const baseFreqs = warmth > 0.5
+            ? [174.61, 220.0, 261.63, 329.63]
+            : [146.83, 174.61, 220.0, 261.63];
+          this.padOscs.forEach((osc, i) => {
+            osc.frequency.setTargetAtTime(baseFreqs[i], now, 0.2);
+          });
+          this.padFilter.frequency.setTargetAtTime(360 + warmth * 840, now, 0.15);
+          this.padGain.gain.setTargetAtTime((0.24 + warmth * 0.42) * clarity, now, 0.1);
+        }
+
+        getLiveWaveform() {
+          if (this.mode !== 'webaudio' || !this.ready || !this.analyser || !this.waveData) return null;
+          this.analyser.getByteTimeDomainData(this.waveData);
+          return this.waveData;
+        }
+
+        playChime(type = 'seal') {
+          try {
+            if (!this.ensure()) return;
+            const vol = Math.max(0.15, state.volume);
+            const notes = type === 'test'
+              ? [440.0, 554.37, 659.25]
+              : (type === 'seal' ? [392.0, 523.25, 659.25] : [329.63, 440.0, 587.33]);
+
+            if (this.mode === 'wav') {
+              const sr = 16000;
+              const len = Math.floor(sr * 1.15);
+              const samples = new Float32Array(len);
+              notes.forEach((f, idx) => {
+                const start = Math.floor(idx * 0.1 * sr);
+                for (let i = start; i < len; i++) {
+                  const t = (i - start) / sr;
+                  const env = Math.min(1, t / 0.02) * Math.exp(-t * 3.8);
+                  samples[i] += Math.sin(2 * Math.PI * f * t) * 0.34 * env;
+                }
+              });
+              const prev = this.chimeBlobUrl;
+              const { url, isBlob } = encodeWavDataUrl(samples, sr);
+              this.chimeBlobUrl = isBlob ? url : null;
+              if (prev) {
+                setTimeout(() => { try { URL.revokeObjectURL(prev); } catch (_) {} }, 1500);
+              }
+              this.elChime.src = url;
+              this.elChime.volume = Math.max(0, Math.min(1, vol));
+              const p = this.elChime.play();
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => {
+                  this.lastError = 'このプレビュー画面が音声再生をブロックしています。HTMLをChrome/Safariで直接開くと音が鳴ります。';
+                  updatePlayBtn();
+                  showToast(this.lastError);
+                });
+              }
+              return;
+            }
+
+            const now = this.ctx.currentTime;
+            notes.forEach((f, idx) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.value = f;
+              g.gain.setValueAtTime(0.0001, now + idx * 0.1);
+              g.gain.exponentialRampToValueAtTime(0.18 * vol, now + idx * 0.1 + 0.03);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.1 + 0.85);
+              osc.connect(g);
+              g.connect(this.ctx.destination);
+              osc.start(now + idx * 0.1);
+              osc.stop(now + idx * 0.1 + 0.9);
+            });
+          } catch (err) {}
+        }
+      }
+
+      const audio = new RadioAudioEngine();
+
+      // ================= HELPERS =================
+      const $ = id => document.getElementById(id);
+
+      function getArrivedEntries() {
+        const now = Date.now();
+        return state.entries.filter(e => e.arriveAt <= now).sort((a, b) => a.freq - b.freq);
+      }
+
+      function getSealedEntries() {
+        const now = Date.now();
+        return state.entries.filter(e => e.arriveAt > now).sort((a, b) => a.arriveAt - b.arriveAt);
+      }
+
+      function computeSignal(freq) {
+        const arrived = getArrivedEntries();
+        let best = null;
+        let bestDist = Infinity;
+        for (const e of arrived) {
+          const d = Math.abs(e.freq - freq);
+          if (d < bestDist) {
+            bestDist = d;
+            best = e;
+          }
+        }
+        if (!best || bestDist > LOCK_RADIUS) {
+          return { entry: null, lock: 0, dist: bestDist };
+        }
+        const raw = 1 - bestDist / LOCK_RADIUS;
+        const lock = Math.pow(raw, 1.35);
+        return { entry: best, lock: Math.max(0, Math.min(1, lock)), dist: bestDist };
+      }
+
+      function formatDate(ts) {
+        const d = new Date(ts);
+        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function formatEta(ms) {
+        if (ms <= 0) return '漂着間近';
+        const sec = Math.floor(ms / 1000);
+        if (sec < 60) return `あと約${sec}秒`;
+        const min = Math.floor(sec / 60);
+        if (min < 60) return `あと約${min}分`;
+        const hrs = Math.floor(min / 60);
+        if (hrs < 48) return `あと約${hrs}時間`;
+        const days = Math.floor(hrs / 24);
+        return `あと約${days}日`;
+      }
+
+      function describeMood(p) {
+        if (p.nature > 68 && p.warmth < 55) return '雨と遠い波';
+        if (p.nature > 65 && p.warmth >= 55) return '温かい夜の潮騒';
+        if (p.noise > 55) return '砂嵐のすき間の記憶';
+        if (p.warmth > 72) return '灯台のような温もり';
+        if (p.warmth < 35) return '澄んだ夜風と静寂';
+        return '星降る静寂と遠い波';
+      }
+
+      function scrambleText(str, lock) {
+        if (lock >= 0.88) return str;
+        const glyphs = '░▒▓·.:~-=+*';
+        const clarity = Math.max(0, (lock - 0.12) / 0.76);
+        let out = '';
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === '\n' || ch === ' ') {
+            out += ch;
+          } else {
+            const hash = Math.abs(Math.sin(i * 19.37 + Math.floor(state.freq * 100) * 3.1));
+            out += hash < clarity ? ch : glyphs[Math.floor(hash * glyphs.length)];
+          }
+        }
+        return out;
+      }
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function randomUnusedFreq() {
+        for (let tries = 0; tries < 40; tries++) {
+          const candidate = Number((3.4 + Math.random() * 11.1).toFixed(2));
+          if (state.entries.every(e => Math.abs(e.freq - candidate) > 0.72)) {
+            return candidate;
+          }
+        }
+        return Number((3.4 + Math.random() * 11.1).toFixed(2));
+      }
+
+      // ================= LAYOUT SWITCH =================
+      function applyLayout(mode) {
+        state.layout = mode;
+        const stage = $('stage');
+        stage.classList.toggle('mode-mobile', mode === 'mobile');
+        stage.classList.toggle('mode-desktop', mode === 'desktop');
+
+        const dBtn = $('layoutDesktopBtn');
+        const mBtn = $('layoutMobileBtn');
+        const activeCls = ['bg-[color:var(--amber)]/20', 'text-[#ffe3c4]', 'border', 'border-[color:var(--amber)]/45'];
+        const idleCls = ['text-[color:var(--ink-muted)]', 'border', 'border-transparent'];
+
+        activeCls.forEach(c => {
+          dBtn.classList.toggle(c, mode === 'desktop');
+          mBtn.classList.toggle(c, mode === 'mobile');
+        });
+        idleCls.forEach(c => {
+          dBtn.classList.toggle(c, mode !== 'desktop');
+          mBtn.classList.toggle(c, mode !== 'mobile');
+        });
+
+        requestAnimationFrame(() => {
+          resizeCanvases();
+          renderBottleBlips();
+        });
+      }
+
+      $('layoutDesktopBtn').addEventListener('click', () => applyLayout('desktop'));
+      $('layoutMobileBtn').addEventListener('click', () => applyLayout('mobile'));
+
+      // ================= TABS =================
+      function switchView(view) {
+        state.view = view;
+        $('viewRx').classList.toggle('hidden', view !== 'rx');
+        $('viewTx').classList.toggle('hidden', view !== 'tx');
+
+        const rxActive = view === 'rx';
+        $('tabRx').className = `px-4 py-1.5 rounded-full text-xs font-medium tracking-wider transition-all cursor-pointer ${
+          rxActive ? 'bg-[color:var(--amber)]/22 text-[#ffe4c4] border border-[color:var(--amber)]/45' : 'text-[color:var(--ink-dim)] hover:text-[color:var(--ink)] border border-transparent'
+        }`;
+        $('tabTx').className = `px-4 py-1.5 rounded-full text-xs font-medium tracking-wider transition-all cursor-pointer ${
+          !rxActive ? 'bg-[color:var(--amber)]/22 text-[#ffe4c4] border border-[color:var(--amber)]/45' : 'text-[color:var(--ink-dim)] hover:text-[color:var(--ink)] border border-transparent'
+        }`;
+        $('tabRx').setAttribute('aria-selected', rxActive);
+        $('tabTx').setAttribute('aria-selected', !rxActive);
+
+        if (rxActive) {
+          state.previewActive = false;
+          updatePreviewBtn();
+        } else {
+          state.audioActive = false;
+          updatePlayBtn();
+        }
+        syncAudio();
+        requestAnimationFrame(() => {
+          resizeCanvases();
+          renderOceanTimeline();
+        });
+      }
+
+      $('tabRx').addEventListener('click', () => switchView('rx'));
+      $('tabTx').addEventListener('click', () => switchView('tx'));
+
+      // ================= SCALE & BOTTLE BLIPS =================
+      function buildScaleTicks() {
+        const wrap = $('scaleTicks');
+        let html = '';
+        for (let m = 3; m <= 15; m++) {
+          const pct = ((m - FREQ_MIN) / (FREQ_MAX - FREQ_MIN)) * 100;
+          html += `<div style="position:absolute;left:${pct}%;top:26px;bottom:24px;width:1px;background:rgba(190,218,232,0.42);"></div>`;
+          html += `<span class="mono" style="position:absolute;left:${pct}%;top:7px;transform:translateX(-50%);font-size:10px;color:rgba(190,212,224,0.78);">${m.toFixed(1)}</span>`;
+          if (m < 15) {
+            for (let s = 1; s < 5; s++) {
+              const sub = m + s * 0.2;
+              const sp = ((sub - FREQ_MIN) / (FREQ_MAX - FREQ_MIN)) * 100;
+              html += `<div style="position:absolute;left:${sp}%;top:34px;height:14px;width:1px;background:rgba(155,185,202,0.22);"></div>`;
+            }
+          }
+        }
+        // Horizontal glass hairline
+        html += `<div style="position:absolute;left:0;right:0;top:41px;height:1px;background:rgba(245,166,91,0.22);"></div>`;
+        wrap.innerHTML = html;
+      }
+
+      function renderBottleBlips() {
+        const layer = $('bottleLayer');
+        const quick = $('arrivedQuickList');
+        const arrived = getArrivedEntries();
+        const sig = computeSignal(state.freq);
+
+        layer.innerHTML = arrived.map((e, idx) => {
+          const pct = ((e.freq - FREQ_MIN) / (FREQ_MAX - FREQ_MIN)) * 100;
+          const isCurrent = sig.entry && sig.entry.id === e.id && sig.lock > 0.35;
+          return `
+            <button type="button" class="bottle-blip ${isCurrent ? 'active' : ''}" style="left:${pct}%" data-jump="${e.freq}" title="漂流瓶 #${e.id} (${e.freq.toFixed(2)} MHz)">
+              <span class="w-1.5 h-1.5 rounded-full mb-0.5 ${isCurrent ? 'bg-[color:var(--amber)]' : 'bg-[color:var(--teal)]'}" style="box-shadow:0 0 8px ${isCurrent ? 'var(--amber-glow)' : 'var(--teal-glow)'}"></span>
+              <svg class="w-5 h-6 bobbing" style="animation-delay:${idx * 0.6}s;color:${isCurrent ? 'var(--amber)' : 'var(--teal)'}" viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M9 2h6v4l4 6v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V12l4-6V2z" fill="currentColor" fill-opacity="${isCurrent ? '0.28' : '0.14'}"/>
+                <path d="M9 5h6" stroke="#f5d5b0"/>
+                <path d="M8 19q4 2.5 8 0" stroke="currentColor" stroke-opacity="0.7"/>
+              </svg>
+            </button>
+          `;
+        }).join('');
+
+        quick.innerHTML = arrived.map(e => {
+          const isCurrent = sig.entry && sig.entry.id === e.id && sig.lock > 0.4;
+          return `<button type="button" data-jump="${e.freq}" class="mono text-[10px] px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+            isCurrent
+              ? 'border-[color:var(--amber)]/65 bg-[color:var(--amber)]/18 text-[#ffe3c4]'
+              : 'border-[color:var(--line)] bg-[#0c1620] text-[color:var(--ink-dim)] hover:border-[color:var(--teal)]/50'
+          }">${e.freq.toFixed(2)}</button>`;
+        }).join('');
+
+        document.querySelectorAll('[data-jump]').forEach(btn => {
+          btn.addEventListener('click', ev => {
+            ev.stopPropagation();
+            state.targetFreq = parseFloat(btn.getAttribute('data-jump'));
+            const match = arrived.find(a => Math.abs(a.freq - state.targetFreq) < 0.05);
+            if (match) {
+              state.rxParams = { ...match.params };
+              renderAllKnobs();
+            }
+          });
+        });
+      }
+
+      // Scale dragging
+      let scaleDragging = false;
+      function setFreqFromPointer(clientX) {
+        const rect = $('freqScale').getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        state.freq = FREQ_MIN + ratio * (FREQ_MAX - FREQ_MIN);
+        state.targetFreq = state.freq;
+        updateRxUI();
+      }
+      $('freqScale').addEventListener('pointerdown', e => {
+        if (e.target.closest('[data-jump]')) return;
+        scaleDragging = true;
+        $('freqScale').setPointerCapture(e.pointerId);
+        setFreqFromPointer(e.clientX);
+      });
+      $('freqScale').addEventListener('pointermove', e => {
+        if (!scaleDragging) return;
+        setFreqFromPointer(e.clientX);
+      });
+      $('freqScale').addEventListener('pointerup', () => { scaleDragging = false; });
+      $('freqScale').addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') { state.targetFreq = Math.max(FREQ_MIN, state.targetFreq - 0.08); e.preventDefault(); }
+        if (e.key === 'ArrowRight') { state.targetFreq = Math.min(FREQ_MAX, state.targetFreq + 0.08); e.preventDefault(); }
+      });
+
+      // Knurled thumb wheel dragging
+      let wheelDrag = false;
+      let wheelLastX = 0;
+      $('tuningWheel').addEventListener('pointerdown', e => {
+        wheelDrag = true;
+        wheelLastX = e.clientX;
+        $('tuningWheel').setPointerCapture(e.pointerId);
+      });
+      $('tuningWheel').addEventListener('pointermove', e => {
+        if (!wheelDrag) return;
+        const dx = e.clientX - wheelLastX;
+        wheelLastX = e.clientX;
+        state.freq = Math.max(FREQ_MIN, Math.min(FREQ_MAX, state.freq + dx * 0.015));
+        state.targetFreq = state.freq;
+        state.wheelOffset += dx;
+        $('wheelRibs').style.backgroundPosition = `${state.wheelOffset}px 0`;
+        updateRxUI();
+      });
+      $('tuningWheel').addEventListener('pointerup', () => { wheelDrag = false; });
+
+      $('nudgeDownBtn').addEventListener('click', () => {
+        state.targetFreq = Math.max(FREQ_MIN, Number((state.targetFreq - 0.12).toFixed(2)));
+        state.wheelOffset -= 14;
+        $('wheelRibs').style.backgroundPosition = `${state.wheelOffset}px 0`;
+      });
+      $('nudgeUpBtn').addEventListener('click', () => {
+        state.targetFreq = Math.min(FREQ_MAX, Number((state.targetFreq + 0.12).toFixed(2)));
+        state.wheelOffset += 14;
+        $('wheelRibs').style.backgroundPosition = `${state.wheelOffset}px 0`;
+      });
+
+      // ================= ROTARY KNOBS =================
+      function buildKnobMarkup(val) {
+        const angle = -135 + (val / 100) * 270;
+        const r = 27;
+        const cx = 31;
+        const cy = 31;
+        const startA = (-135 - 90) * Math.PI / 180;
+        const endA = (angle - 90) * Math.PI / 180;
+        const sx = cx + r * Math.cos(startA);
+        const sy = cy + r * Math.sin(startA);
+        const ex = cx + r * Math.cos(endA);
+        const ey = cy + r * Math.sin(endA);
+        const large = (angle - (-135)) > 180 ? 1 : 0;
+
+        // Track full arc
+        const fullEndA = (135 - 90) * Math.PI / 180;
+        const fx = cx + r * Math.cos(fullEndA);
+        const fy = cy + r * Math.sin(fullEndA);
+
+        return `
+          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 62 62">
+            <path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${r} ${r} 0 1 1 ${fx.toFixed(1)} ${fy.toFixed(1)}" fill="none" stroke="rgba(145,178,196,0.22)" stroke-width="2.5" stroke-linecap="round"/>
+            ${val > 1 ? `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#f5a65b" stroke-width="2.5" stroke-linecap="round"/>` : ''}
+          </svg>
+          <div class="knob-cap" style="transform: rotate(${angle}deg)">
+            <span class="knob-pointer"></span>
+          </div>
+        `;
+      }
+
+      function getKnobRef(id) {
+        const [scope, key] = id.split('-');
+        return { obj: scope === 'rx' ? state.rxParams : state.txParams, key, scope };
+      }
+
+      function renderAllKnobs() {
+        document.querySelectorAll('[data-knob]').forEach(el => {
+          const id = el.getAttribute('data-knob');
+          const { obj, key } = getKnobRef(id);
+          const v = Math.round(obj[key]);
+          el.innerHTML = buildKnobMarkup(v);
+          el.setAttribute('aria-valuenow', v);
+          const valEl = document.querySelector(`[data-knob-val="${id}"]`);
+          if (valEl) valEl.textContent = `${v}%`;
+        });
+        $('txMoodPreview').textContent = describeMood(state.txParams);
+        syncAudio();
+      }
+
+      document.querySelectorAll('[data-knob]').forEach(el => {
+        const id = el.getAttribute('data-knob');
+        let dragging = false;
+        let startY = 0;
+        let startVal = 0;
+
+        el.addEventListener('pointerdown', e => {
+          dragging = true;
+          startY = e.clientY;
+          const { obj, key } = getKnobRef(id);
+          startVal = obj[key];
+          el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          const { obj, key } = getKnobRef(id);
+          const dy = startY - e.clientY;
+          obj[key] = Math.max(0, Math.min(100, startVal + dy * 0.65));
+          renderAllKnobs();
+        });
+        el.addEventListener('pointerup', () => { dragging = false; });
+        el.addEventListener('wheel', e => {
+          e.preventDefault();
+          const { obj, key } = getKnobRef(id);
+          obj[key] = Math.max(0, Math.min(100, obj[key] - Math.sign(e.deltaY) * 4));
+          renderAllKnobs();
+        }, { passive: false });
+      });
+
+      $('syncPresetBtn').addEventListener('click', () => {
+        const sig = computeSignal(state.freq);
+        if (sig.entry && sig.lock > 0.25) {
+          state.rxParams = { ...sig.entry.params };
+          renderAllKnobs();
+          showToast(`漂流瓶 #${sig.entry.id} の当時の音響に同期しました`);
+        } else {
+          showToast('先に漂着した信号へチューニングしてください');
+        }
+      });
+
+      // ================= AUDIO TOGGLES =================
+      function updatePlayBtn() {
+        $('playAudioLabel').textContent = state.audioActive ? '音声を停止' : '音声を聞く';
+        $('playIcon').innerHTML = state.audioActive
+          ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'
+          : '<path d="M8 5v14l11-7z"/>';
+        const status = audio.getStatusText();
+        $('audioStateLabel').textContent = status;
+        $('audioStateLabel').style.color = status.startsWith('AUDIO LIVE')
+          ? 'var(--teal)'
+          : (status.includes('SUSPENDED') || status.includes('RESTRICTED') ? 'var(--amber)' : 'var(--ink-dim)');
+      }
+
+      function updatePreviewBtn() {
+        $('previewLabel').textContent = state.previewActive ? '停止中' : '試聴';
+        $('previewDot').style.background = state.previewActive ? 'var(--amber)' : 'var(--ink-muted)';
+        $('previewDot').style.boxShadow = state.previewActive ? '0 0 8px var(--amber-glow)' : 'none';
+      }
+
+      function syncAudio() {
+        const sig = computeSignal(state.freq);
+        if (state.view === 'rx') {
+          audio.update(state.rxParams, sig.lock, state.audioActive);
+        } else {
+          audio.update(state.txParams, 1, state.previewActive);
+        }
+      }
+
+      $('playAudioBtn').addEventListener('click', () => {
+        const ok = audio.ensure();
+        if (!ok) {
+          showToast(audio.lastError || '音声エンジンを開始できませんでした');
+          updatePlayBtn();
+          return;
+        }
+        state.audioActive = !state.audioActive;
+        updatePlayBtn();
+        syncAudio();
+        if (state.audioActive) {
+          audio.playChime('test');
+          setTimeout(() => {
+            updatePlayBtn();
+            if (audio.mode === 'webaudio' && audio.ctx && audio.ctx.state !== 'running') {
+              showToast('音声が一時停止中です。端末の消音設定やブラウザの許可を確認してください');
+            }
+          }, 260);
+        }
+      });
+
+      $('previewSoundBtn').addEventListener('click', () => {
+        const ok = audio.ensure();
+        if (!ok) {
+          showToast(audio.lastError || '音声エンジンを開始できませんでした');
+          return;
+        }
+        state.previewActive = !state.previewActive;
+        updatePreviewBtn();
+        syncAudio();
+        if (state.previewActive) {
+          audio.playChime('test');
+        }
+      });
+
+      $('masterVolSlider').addEventListener('input', e => {
+        const pct = Number(e.target.value);
+        state.volume = pct / 100;
+        $('masterVolVal').textContent = `${pct}%`;
+        syncAudio();
+      });
+
+      $('testToneBtn').addEventListener('click', () => {
+        const ok = audio.ensure();
+        if (!ok) {
+          showToast(audio.lastError || '音声エンジンを開始できませんでした');
+          return;
+        }
+        audio.playChime('test');
+        setTimeout(() => {
+          updatePlayBtn();
+          if (audio.lastError) {
+            showToast(audio.lastError);
+            return;
+          }
+          if (audio.mode === 'wav') {
+            showToast('互換WAVモードでテスト音を再生しました（消音・音量を確認）');
+            return;
+          }
+          const st = audio.ctx ? audio.ctx.state : 'unknown';
+          if (st === 'running') {
+            showToast('テスト音を再生中（聞こえない場合は端末の音量・消音スイッチを確認）');
+          } else {
+            showToast(`音声が ${st} 状態です。ブラウザの音声許可や環境をご確認ください`);
+          }
+        }, 200);
+      });
+
+      // ================= UPDATE RECEIVER UI =================
+      function updateRxUI() {
+        const pct = ((state.freq - FREQ_MIN) / (FREQ_MAX - FREQ_MIN)) * 100;
+        $('needle').style.left = `${pct}%`;
+        $('rxFreqReadout').textContent = `${state.freq.toFixed(2)} MHz`;
+        $('freqScale').setAttribute('aria-valuenow', state.freq.toFixed(2));
+
+        const sig = computeSignal(state.freq);
+        const lockPct = Math.round(sig.lock * 100);
+        $('signalBar').style.width = `${lockPct}%`;
+        $('signalPct').textContent = `${lockPct}%`;
+
+        const pill = $('rxStatusPill');
+        if (sig.entry && sig.lock >= 0.85) {
+          pill.textContent = '同調ロック';
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] tracking-wider border border-[color:var(--teal)]/60 bg-[color:var(--teal)]/15 text-[#c9f8f2]';
+        } else if (sig.entry && sig.lock >= 0.25) {
+          pill.textContent = '微弱信号';
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] tracking-wider border border-[color:var(--amber)]/50 bg-[color:var(--amber)]/15 text-[#ffe1c0]';
+        } else {
+          pill.textContent = '探査中';
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] tracking-wider border border-[color:var(--line)] text-[color:var(--ink-dim)]';
+        }
+
+        const msgText = $('msgText');
+        if (sig.entry && sig.lock >= 0.14) {
+          $('msgMeta').textContent = `${formatDate(sig.entry.createdAt)} · ${sig.entry.freq.toFixed(2)} MHz · ${sig.entry.mood}`;
+          $('msgBottleId').textContent = `漂流瓶 #${sig.entry.id}`;
+          $('msgBottleId').className = 'mono text-[10px] px-2 py-0.5 rounded-full border border-[color:var(--teal)]/45 bg-[color:var(--teal)]/10 text-[#c9f8f2]';
+          msgText.textContent = scrambleText(sig.entry.text, sig.lock);
+          const blur = Math.max(0, (1 - sig.lock) * 3.8);
+          msgText.style.filter = `blur(${blur.toFixed(2)}px)`;
+          msgText.style.opacity = `${0.38 + sig.lock * 0.62}`;
+          $('msgMoodTag').textContent = sig.lock >= 0.85 ? '受信クリア' : 'ダイヤルを微調整して鮮明化';
+        } else {
+          $('msgMeta').textContent = `--.--.-- · ${state.freq.toFixed(2)} MHz · 砂嵐の海`;
+          $('msgBottleId').textContent = 'NO SIGNAL';
+          $('msgBottleId').className = 'mono text-[10px] px-2 py-0.5 rounded-full border border-[color:var(--line)] text-[color:var(--ink-muted)]';
+          msgText.textContent = 'ダイヤルを回して、光る漂流瓶のマーカーへ合わせると過去の日記が浮かび上がります。';
+          msgText.style.filter = 'none';
+          msgText.style.opacity = '0.58';
+          $('msgMoodTag').textContent = getArrivedEntries().length ? `漂着済み ${getArrivedEntries().length}件` : '漂着待ち';
+        }
+
+        renderBottleBlips();
+        syncAudio();
+      }
+
+      // ================= SEALED BOTTLES & TIMELINE =================
+      function updateSealedBadge() {
+        const sealed = getSealedEntries();
+        $('sealedCountBadge').textContent = sealed.length;
+      }
+
+      function renderOceanTimeline() {
+        const dots = $('oceanBottleDots');
+        const sealed = getSealedEntries();
+        updateSealedBadge();
+        if (!sealed.length) {
+          dots.innerHTML = `<div class="h-full flex items-center justify-center text-[11px] text-[color:var(--ink-muted)]">現在漂流中のボトルはありません</div>`;
+          return;
+        }
+        dots.innerHTML = sealed.map((e, i) => {
+          const left = 12 + (i + 0.5) * (76 / Math.max(sealed.length, 1));
+          const color = i % 2 === 0 ? 'var(--amber)' : 'var(--teal)';
+          return `
+            <button type="button" data-open-modal="1" class="absolute top-1.5 -translate-x-1/2 flex flex-col items-center gap-0.5 cursor-pointer" style="left:${left}%">
+              <span class="mono text-[9px] text-[color:var(--ink-dim)] whitespace-nowrap">${formatEta(e.arriveAt - Date.now())}</span>
+              <svg class="w-4 h-5 bobbing" style="animation-delay:${i * 0.7}s;color:${color}" viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M9 2h6v4l4 6v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V12l4-6V2z" fill="currentColor" fill-opacity="0.24"/>
+                <path d="M9 5h6" stroke="#f5d5b0"/>
+              </svg>
+            </button>
+          `;
+        }).join('');
+        dots.querySelectorAll('[data-open-modal]').forEach(b => b.addEventListener('click', openSealedModal));
+      }
+
+      function renderSealedModalList() {
+        const list = $('sealedList');
+        const sealed = getSealedEntries();
+        if (!sealed.length) {
+          list.innerHTML = `<p class="text-xs text-[color:var(--ink-muted)] text-center py-6">すべてのボトルが岸に届いています。<br/>「発信」タブから新しい記憶を流してみましょう。</p>`;
+          return;
+        }
+        list.innerHTML = sealed.map(e => `
+          <div class="rounded-xl p-3 bg-[#0c1620] border border-[color:var(--line)] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="mono text-xs text-[color:var(--amber)]">漂流瓶 #${e.id}</span>
+                <span class="mono text-[10px] text-[color:var(--ink-muted)]">${formatDate(e.createdAt)} 封印</span>
+              </div>
+              <div class="text-[11px] text-[color:var(--ink-dim)]">${e.mood} · 開封予定 ${formatEta(e.arriveAt - Date.now())}</div>
+            </div>
+            <button type="button" data-force-id="${e.id}" class="shrink-0 px-2.5 py-1 rounded-full text-[10px] border border-[color:var(--amber)]/40 text-[#ffe2c0] hover:bg-[color:var(--amber)]/15 cursor-pointer">
+              今すぐ傍受
+            </button>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-force-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            interceptBottle(btn.getAttribute('data-force-id'));
+            $('sealedModal').classList.add('hidden');
+          });
+        });
+      }
+
+      function openSealedModal() {
+        renderSealedModalList();
+        $('sealedModal').classList.remove('hidden');
+      }
+
+      $('openSealedBtn').addEventListener('click', openSealedModal);
+      $('closeSealedModal').addEventListener('click', () => $('sealedModal').classList.add('hidden'));
+      $('sealedModal').addEventListener('click', e => {
+        if (e.target === $('sealedModal')) $('sealedModal').classList.add('hidden');
+      });
+
+      function interceptBottle(id) {
+        const sealed = getSealedEntries();
+        const target = id ? sealed.find(e => e.id === id) : sealed[0];
+        if (!target) {
+          showToast('現在、封印中のボトルはありません');
+          return;
+        }
+        target.arriveAt = Date.now() - 1000;
+        saveEntries();
+        audio.playChime('receive');
+        switchView('rx');
+        state.targetFreq = target.freq;
+        state.rxParams = { ...target.params };
+        renderAllKnobs();
+        updateSealedBadge();
+        renderOceanTimeline();
+        showToast(`漂流瓶 #${target.id} を ${target.freq.toFixed(2)} MHz で強制傍受しました`);
+      }
+
+      $('accelerateOneBtn').addEventListener('click', () => {
+        const sealed = getSealedEntries();
+        if (!sealed.length) {
+          showToast('漂流中のボトルがありません');
+          return;
+        }
+        interceptBottle(sealed[0].id);
+        $('sealedModal').classList.add('hidden');
+      });
+
+      $('resetDemoBtn').addEventListener('click', () => {
+        state.entries = cloneDefaults();
+        saveEntries();
+        renderSealedModalList();
+        updateSealedBadge();
+        renderOceanTimeline();
+        updateRxUI();
+        showToast('初期の漂流ボトルに戻しました');
+      });
+
+      // ================= HOLD TO INTERCEPT =================
+      let holdTimer = null;
+      let holdStart = 0;
+      const HOLD_MS = 1800;
+
+      function startHold() {
+        if (!getSealedEntries().length) {
+          showToast('封印中のボトルはありません（発信タブから流せます）');
+          return;
+        }
+        holdStart = performance.now();
+        $('holdLabel').textContent = '長押し中… 封印を解除';
+        const step = () => {
+          const pct = Math.min(100, ((performance.now() - holdStart) / HOLD_MS) * 100);
+          $('holdFill').style.width = `${pct}%`;
+          if (pct >= 100) {
+            cancelHold();
+            interceptBottle();
+          } else {
+            holdTimer = requestAnimationFrame(step);
+          }
+        };
+        holdTimer = requestAnimationFrame(step);
+      }
+
+      function cancelHold() {
+        if (holdTimer) cancelAnimationFrame(holdTimer);
+        holdTimer = null;
+        $('holdFill').style.width = '0%';
+        $('holdLabel').textContent = '長押しで強制傍受';
+      }
+
+      $('holdInterceptBtn').addEventListener('pointerdown', startHold);
+      $('holdInterceptBtn').addEventListener('pointerup', cancelHold);
+      $('holdInterceptBtn').addEventListener('pointerleave', cancelHold);
+      $('holdInterceptBtn').addEventListener('pointercancel', cancelHold);
+
+      // ================= TRANSMITTER / SEAL =================
+      function initTxFreq() {
+        state.txFreq = randomUnusedFreq();
+        $('txFreqLabel').textContent = `${state.txFreq.toFixed(2)} MHz`;
+      }
+      $('rerollFreqBtn').addEventListener('click', initTxFreq);
+
+      $('txInput').addEventListener('input', () => {
+        $('charCount').textContent = `${$('txInput').value.length} / 220`;
+      });
+
+      $('sealSendBtn').addEventListener('click', () => {
+        const text = $('txInput').value.trim();
+        if (!text) {
+          showToast('まずは今日の一言を書いてみてください');
+          $('txInput').focus();
+          return;
+        }
+
+        const isQuick = $('driftSelect').value === 'quick';
+        const delayMs = isQuick
+          ? 12000
+          : (3 + Math.floor(Math.random() * 170)) * 24 * 60 * 60 * 1000;
+        const nextId = String(Math.floor(130 + Math.random() * 860));
+
+        const entry = {
+          id: nextId,
+          freq: state.txFreq,
+          createdAt: Date.now(),
+          arriveAt: Date.now() + delayMs,
+          text,
+          params: { ...state.txParams },
+          mood: describeMood(state.txParams)
+        };
+
+        state.entries.push(entry);
+        saveEntries();
+        audio.playChime('seal');
+
+        // Sealing animation
+        const overlay = $('sealOverlay');
+        $('sealStatusText').textContent = isQuick
+          ? `封印完了… 約12秒後に ${entry.freq.toFixed(2)} MHz 付近へ漂着します`
+          : `封印完了… ランダムな未来に電波の海へ届きます`;
+        overlay.classList.remove('hidden');
+
+        // Reset animation class
+        const b = overlay.querySelector('.seal-anim-bottle');
+        if (b) {
+          b.style.animation = 'none';
+          b.offsetHeight;
+          b.style.animation = '';
+        }
+
+        setTimeout(() => {
+          overlay.classList.add('hidden');
+          $('txInput').value = '';
+          $('charCount').textContent = '0 / 220';
+          initTxFreq();
+          updateSealedBadge();
+          renderOceanTimeline();
+          showToast(isQuick
+            ? `漂流瓶 #${entry.id} を放流しました（約12秒後に受信できます）`
+            : `漂流瓶 #${entry.id} を封印して電波の海へ流しました`);
+        }, 1850);
+      });
+
+      // ================= PERIODIC ARRIVAL CHECK =================
+      let lastArrivedCount = getArrivedEntries().length;
+      setInterval(() => {
+        const currentArrived = getArrivedEntries().length;
+        if (currentArrived > lastArrivedCount) {
+          lastArrivedCount = currentArrived;
+          audio.playChime('receive');
+          showToast('新しい漂流電波が岸に届きました。「受信」で確認できます！');
+          updateSealedBadge();
+          renderOceanTimeline();
+          renderBottleBlips();
+          updateRxUI();
+        } else {
+          lastArrivedCount = currentArrived;
+          if (state.view === 'tx') renderOceanTimeline();
+        }
+      }, 1000);
+
+      // ================= OSCILLOSCOPE CANVAS =================
+      function resizeCanvas(c) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = c.clientWidth || 300;
+        const h = c.clientHeight || 76;
+        if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+          c.width = Math.round(w * dpr);
+          c.height = Math.round(h * dpr);
+        }
+        return { w, h, dpr };
+      }
+
+      function resizeCanvases() {
+        resizeCanvas($('scopeCanvas'));
+        resizeCanvas($('txScopeCanvas'));
+      }
+
+      function drawScope(canvas, params, lock, phase, activeAudio) {
+        const ctx = canvas.getContext('2d');
+        const { w, h, dpr } = resizeCanvas(canvas);
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(130, 175, 195, 0.08)';
+        ctx.lineWidth = 1;
+        for (let y = h / 4; y < h; y += h / 4) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        for (let x = 40; x < w; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+
+        const mid = h / 2;
+        const nature = params.nature / 100;
+        const noise = params.noise / 100;
+        const warmth = params.warmth / 100;
+        const jitter = (1 - lock) * 14 + noise * 5;
+        const ampScale = activeAudio ? 1.18 : 0.88;
+
+        // Seafoam wave (blends real analyser waveform when audio is live)
+        const liveWave = activeAudio ? audio.getLiveWaveform() : null;
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(110, 200, 190, 0.92)';
+        ctx.lineWidth = 1.7;
+        ctx.shadowColor = 'rgba(110, 200, 190, 0.55)';
+        ctx.shadowBlur = 7;
+        for (let x = 0; x <= w; x += 2) {
+          const t = x / w;
+          const env = Math.sin(t * Math.PI);
+          let wave = Math.sin(t * (9 + nature * 7) + phase * 1.4) * (10 + nature * 12) * ampScale
+                   + Math.sin(t * 21 - phase * 0.9) * (3 + noise * 4)
+                   + (Math.random() - 0.5) * jitter * (0.25 + env * 0.75);
+          if (liveWave) {
+            const idx = Math.min(liveWave.length - 1, Math.floor(t * liveWave.length));
+            const sample = (liveWave[idx] - 128) / 128;
+            wave = wave * 0.45 + sample * 44;
+          }
+          const y = mid + wave * (0.25 + 0.75 * env);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Warm amber wave
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(245, 166, 91, 0.88)';
+        ctx.lineWidth = 1.5;
+        ctx.shadowColor = 'rgba(245, 166, 91, 0.5)';
+        ctx.shadowBlur = 8;
+        for (let x = 0; x <= w; x += 2) {
+          const t = x / w;
+          const env = Math.sin(t * Math.PI);
+          const wave = Math.sin(t * (6 + warmth * 6) - phase * 1.1 + 1.2) * (9 + warmth * 12) * ampScale
+                     + Math.cos(t * 14 + phase * 1.8) * (2.5 + lock * 4)
+                     + (Math.random() - 0.5) * jitter * 0.55;
+          const y = mid + wave * (0.25 + 0.75 * env);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // ================= MAIN LOOP =================
+      let phase = 0;
+      function tick() {
+        phase += 0.032;
+
+        // Smooth slew when clicking a bottle marker
+        const diff = state.targetFreq - state.freq;
+        if (Math.abs(diff) > 0.002 && !scaleDragging && !wheelDrag) {
+          state.freq += diff * 0.14;
+          if (Math.abs(state.targetFreq - state.freq) <= 0.002) {
+            state.freq = state.targetFreq;
+          }
+          updateRxUI();
+        }
+
+        if (state.view === 'rx') {
+          const sig = computeSignal(state.freq);
+          drawScope($('scopeCanvas'), state.rxParams, sig.lock, phase, state.audioActive);
+        } else {
+          drawScope($('txScopeCanvas'), state.txParams, 0.92, phase, state.previewActive);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // ================= INIT =================
+      window.addEventListener('resize', () => {
+        resizeCanvases();
+        renderBottleBlips();
+      });
+
+      buildScaleTicks();
+      initTxFreq();
+      renderAllKnobs();
+      updatePlayBtn();
+      updatePreviewBtn();
+      switchView('rx');
+      applyLayout(state.layout);
+      updateRxUI();
+      updateSealedBadge();
+      renderOceanTimeline();
+      tick();
+    })();
+  </script>
+</body>
+</html>
