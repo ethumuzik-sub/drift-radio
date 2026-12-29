@@ -177,6 +177,41 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
+    .tone-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+    }
+    .tone-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--line);
+      background: rgba(10, 18, 25, 0.85);
+      color: var(--ink-dim);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .tone-pill:hover {
+      border-color: rgba(110, 200, 190, 0.45);
+      color: var(--ink);
+    }
+    .tone-pill.active {
+      border-color: rgba(110, 200, 190, 0.72);
+      background: rgba(110, 200, 190, 0.18);
+      color: #d8faf5;
+      box-shadow: 0 0 12px rgba(110, 200, 190, 0.18);
+    }
+    .tone-grid-tx {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
     .top-bar-inner {
       display: flex;
       align-items: center;
@@ -205,6 +240,15 @@
       justify-content: space-around;
       gap: 8px;
       padding: 12px 8px;
+    }
+    .mode-mobile .knob-rack .tone-wrap {
+      width: 100%;
+    }
+    .mode-mobile .knob-rack .tone-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .mode-mobile .tone-grid-tx {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .mode-mobile .knob-sync-wrap {
       width: 100%;
@@ -663,6 +707,16 @@
                 </div>
               </div>
 
+              <div class="tone-wrap w-full pt-2 border-t border-[color:var(--line)]">
+                <div class="text-[10px] text-center text-[color:var(--ink-muted)] mb-1.5 tracking-widest">音色</div>
+                <div class="tone-grid" data-tone-group="rx">
+                  <button type="button" class="tone-pill" data-tone-scope="rx" data-tone="pad">和音</button>
+                  <button type="button" class="tone-pill" data-tone-scope="rx" data-tone="musicbox">オルゴール</button>
+                  <button type="button" class="tone-pill" data-tone-scope="rx" data-tone="beacon">灯台</button>
+                  <button type="button" class="tone-pill" data-tone-scope="rx" data-tone="ambient">自然音</button>
+                </div>
+              </div>
+
               <div class="knob-sync-wrap pt-1">
                 <button id="syncPresetBtn" type="button"
                   class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] border border-[color:var(--amber)]/40 bg-[color:var(--amber)]/10 hover:bg-[color:var(--amber)]/20 text-[#ffe2c2] transition-colors cursor-pointer">
@@ -792,6 +846,16 @@
                 </div>
               </div>
 
+              <div class="space-y-1.5">
+                <div class="text-[10px] text-[color:var(--ink-muted)] tracking-widest">音色バリエーション</div>
+                <div class="tone-grid tone-grid-tx" data-tone-group="tx">
+                  <button type="button" class="tone-pill" data-tone-scope="tx" data-tone="pad">和音</button>
+                  <button type="button" class="tone-pill" data-tone-scope="tx" data-tone="musicbox">オルゴール</button>
+                  <button type="button" class="tone-pill" data-tone-scope="tx" data-tone="beacon">灯台</button>
+                  <button type="button" class="tone-pill" data-tone-scope="tx" data-tone="ambient">自然音</button>
+                </div>
+              </div>
+
               <div class="recess rounded-xl p-2.5">
                 <canvas id="txScopeCanvas" class="w-full h-[84px] block rounded-md"></canvas>
               </div>
@@ -853,6 +917,17 @@
       const FREQ_MAX = 15.0;
       const LOCK_RADIUS = 0.55; // MHz distance where signal begins emerging
 
+      const TONE_LABELS = {
+        pad: '和音',
+        musicbox: 'オルゴール',
+        beacon: '灯台ベル',
+        ambient: '自然音のみ'
+      };
+
+      function getTone(p) {
+        return (p && p.tone && TONE_LABELS[p.tone]) ? p.tone : 'pad';
+      }
+
       const DEFAULT_ENTRIES = [
         {
           id: '041',
@@ -860,8 +935,8 @@
           createdAt: Date.now() - 1000 * 60 * 60 * 24 * 32,
           arriveAt: Date.now() - 1000 * 60 * 60 * 24 * 12,
           text: '深夜のベランダは少しだけ海の匂いがした。洗濯物を取り込みながら、来月のことは明日の自分に任せようと思った。',
-          params: { nature: 68, noise: 22, warmth: 58 },
-          mood: '遠い潮風と静寂'
+          params: { nature: 68, noise: 22, warmth: 58, tone: 'beacon' },
+          mood: '灯台ベルと遠い潮風'
         },
         {
           id: '084',
@@ -869,8 +944,8 @@
           createdAt: Date.now() - 1000 * 60 * 60 * 24 * 19,
           arriveAt: Date.now() - 1000 * 60 * 60 * 24 * 3,
           text: '雨が少し冷たくなった夜。コンビニの温かいお茶が妙に染みた。明日はもう少し早く起きよう。',
-          params: { nature: 82, noise: 28, warmth: 46 },
-          mood: '雨と遠い波'
+          params: { nature: 82, noise: 28, warmth: 46, tone: 'pad' },
+          mood: '和音・雨と遠い波'
         },
         {
           id: '107',
@@ -878,8 +953,8 @@
           createdAt: Date.now() - 1000 * 60 * 60 * 24 * 45,
           arriveAt: Date.now() - 1000 * 60 * 60 * 2,
           text: '帰り道の踏切でずっと星を見ていた。理由もなく少しだけ嬉しくて、こういう日ほどあとで忘れたくない。',
-          params: { nature: 34, noise: 18, warmth: 84 },
-          mood: '灯台のような温もり'
+          params: { nature: 34, noise: 18, warmth: 84, tone: 'musicbox' },
+          mood: 'オルゴールと星空'
         },
         {
           id: '112',
@@ -887,8 +962,8 @@
           createdAt: Date.now() - 1000 * 60 * 60 * 24 * 4,
           arriveAt: Date.now() + 1000 * 60 * 60 * 24 * 6,
           text: '眠れなくて古いアルバムを開いた。あの頃の自分が思っていたより、今は意外と悪くない場所にいる気がする。',
-          params: { nature: 54, noise: 36, warmth: 72 },
-          mood: '薄曇りの記憶'
+          params: { nature: 54, noise: 36, warmth: 72, tone: 'musicbox' },
+          mood: 'オルゴール・薄曇りの記憶'
         },
         {
           id: '118',
@@ -896,8 +971,8 @@
           createdAt: Date.now() - 1000 * 60 * 60 * 24 * 2,
           arriveAt: Date.now() + 1000 * 60 * 60 * 24 * 18,
           text: '今日は仕事が早めに終わって、夕焼けをちゃんと見た。オレンジ色が消えるまでの10分間がご褒美だった。',
-          params: { nature: 42, noise: 15, warmth: 90 },
-          mood: '茜色の残響'
+          params: { nature: 42, noise: 15, warmth: 90, tone: 'pad' },
+          mood: '和音・茜色の残響'
         },
         {
           id: '121',
@@ -905,8 +980,8 @@
           createdAt: Date.now() - 1000 * 60 * 60 * 8,
           arriveAt: Date.now() + 1000 * 60 * 60 * 24 * 44,
           text: 'コーヒーを淹れすぎて手が震えた。でも音楽をかけて机を片付けたら、ちょっとだけ世界が整った。',
-          params: { nature: 28, noise: 48, warmth: 55 },
-          mood: '砂嵐のすき間'
+          params: { nature: 62, noise: 44, warmth: 55, tone: 'ambient' },
+          mood: '波とノイズだけの夜'
         }
       ];
 
@@ -936,8 +1011,8 @@
         entries: loadEntries(),
         freq: 7.42,
         targetFreq: 7.42,
-        rxParams: { nature: 82, noise: 28, warmth: 46 },
-        txParams: { nature: 50, noise: 25, warmth: 65 },
+        rxParams: { nature: 82, noise: 28, warmth: 46, tone: 'pad' },
+        txParams: { nature: 45, noise: 22, warmth: 74, tone: 'musicbox' },
         txFreq: 9.18,
         audioActive: false,
         previewActive: false,
@@ -1011,6 +1086,13 @@
           this.lastWavKey = '';
           this.wavTimer = null;
           this.wavPlaying = false;
+          // Generative music-box & beacon scheduler
+          this.melodyTimer = null;
+          this.melodyStep = 0;
+          this.currentTone = 'pad';
+          this.currentClarity = 1;
+          this.currentWarmth = 0.6;
+          this.isPlaying = false;
         }
 
         getStatusText() {
@@ -1198,12 +1280,133 @@
           }
         }
 
+        _stopMelody() {
+          if (this.melodyTimer) {
+            clearTimeout(this.melodyTimer);
+            this.melodyTimer = null;
+          }
+        }
+
+        _playVoice(freq, type, clarity, warmth) {
+          if (!this.ctx || !this.master || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+
+          if (type === 'musicbox') {
+            // Delicate music-box tine: sine fundamental + soft 2x/3x harmonic shimmer + gentle echo
+            const playOne = (offset, amp) => {
+              const t0 = now + offset;
+              const osc1 = this.ctx.createOscillator();
+              const osc2 = this.ctx.createOscillator();
+              const osc3 = this.ctx.createOscillator();
+              const g1 = this.ctx.createGain();
+              const g2 = this.ctx.createGain();
+              const g3 = this.ctx.createGain();
+
+              osc1.type = 'sine';
+              osc2.type = 'sine';
+              osc3.type = 'triangle';
+              osc1.frequency.setValueAtTime(freq, t0);
+              osc2.frequency.setValueAtTime(freq * 2, t0);
+              osc3.frequency.setValueAtTime(freq * 3.01, t0);
+
+              const lvl = amp * (0.28 + 0.72 * clarity);
+              g1.gain.setValueAtTime(0.0001, t0);
+              g1.gain.linearRampToValueAtTime(lvl, t0 + 0.008);
+              g1.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.15);
+
+              g2.gain.setValueAtTime(0.0001, t0);
+              g2.gain.linearRampToValueAtTime(lvl * (0.28 + warmth * 0.14), t0 + 0.005);
+              g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
+
+              g3.gain.setValueAtTime(0.0001, t0);
+              g3.gain.linearRampToValueAtTime(lvl * 0.09, t0 + 0.004);
+              g3.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+
+              osc1.connect(g1); g1.connect(this.master);
+              osc2.connect(g2); g2.connect(this.master);
+              osc3.connect(g3); g3.connect(this.master);
+
+              [osc1, osc2, osc3].forEach((o, i) => {
+                o.start(t0);
+                o.stop(t0 + (i === 0 ? 2.2 : i === 1 ? 1.2 : 0.48));
+              });
+            };
+            playOne(0, 0.24);
+            playOne(0.32, 0.085); // distant dreamy echo
+          } else if (type === 'beacon') {
+            // Deep resonant lighthouse fog-bell chime
+            const lvl = 0.24 * (0.28 + 0.72 * clarity);
+            const partials = [
+              { ratio: 1.0, gain: lvl, dur: 3.9 },
+              { ratio: 1.5, gain: lvl * 0.34, dur: 2.6 },
+              { ratio: 2.01, gain: lvl * 0.22, dur: 2.1 }
+            ];
+            partials.forEach(p => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq * p.ratio, now);
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(p.gain, now + 0.045);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
+              osc.connect(g);
+              g.connect(this.master);
+              osc.start(now);
+              osc.stop(now + p.dur + 0.08);
+            });
+          }
+        }
+
+        _ensureMelody() {
+          if (!this.isPlaying || this.mode !== 'webaudio') {
+            this._stopMelody();
+            return;
+          }
+          if (this.currentTone !== 'musicbox' && this.currentTone !== 'beacon') {
+            this._stopMelody();
+            return;
+          }
+          if (this.melodyTimer) return;
+
+          const scheduleNext = () => {
+            if (!this.isPlaying || (this.currentTone !== 'musicbox' && this.currentTone !== 'beacon')) {
+              this.melodyTimer = null;
+              return;
+            }
+            const warm = this.currentWarmth > 0.5;
+            if (this.currentTone === 'musicbox') {
+              // Dreamy Fmaj9 (warm) vs Dm9 (rainy/cool) music-box phrases
+              const motif = warm
+                ? [523.25, 659.25, 783.99, 987.77, 880.0, 659.25, 783.99, 1046.5] // C5 E5 G5 B5 A5 E5 G5 C6
+                : [587.33, 659.25, 698.46, 880.0, 783.99, 659.25, 523.25, 587.33]; // D5 E5 F5 A5 G5 E5 C5 D5
+              const idx = this.melodyStep % motif.length;
+              this._playVoice(motif[idx], 'musicbox', this.currentClarity, this.currentWarmth);
+              this.melodyStep += (Math.random() > 0.72 ? 2 : 1);
+              const pause = idx === motif.length - 1 ? 1550 : (660 + Math.floor(Math.random() * 440));
+              this.melodyTimer = setTimeout(scheduleNext, pause);
+            } else {
+              // Sparse lighthouse bell tones
+              const bells = warm
+                ? [261.63, 329.63, 392.0] // C4 E4 G4
+                : [220.0, 261.63, 293.66]; // A3 C4 D4
+              const f = bells[this.melodyStep % bells.length];
+              this._playVoice(f, 'beacon', this.currentClarity, this.currentWarmth);
+              this.melodyStep += 1;
+              this.melodyTimer = setTimeout(scheduleNext, 3100 + Math.floor(Math.random() * 900));
+            }
+          };
+
+          // Play first note right away for crisp responsiveness
+          scheduleNext();
+        }
+
         _renderLoopWav(params, lock) {
           const sr = 16000;
-          const dur = 3.0;
+          const dur = 4.0;
           const len = Math.floor(sr * dur);
           const samples = new Float32Array(len);
 
+          const tone = getTone(params);
           const nature = params.nature / 100;
           const noise = params.noise / 100;
           const warmth = params.warmth / 100;
@@ -1212,6 +1415,11 @@
           const freqs = warmth > 0.5
             ? [174.61, 220.0, 261.63, 329.63]
             : [146.83, 174.61, 220.0, 261.63];
+
+          const boxNotes = warmth > 0.5
+            ? [523.25, 659.25, 783.99, 880.0, 659.25]
+            : [587.33, 698.46, 880.0, 659.25, 523.25];
+          const bellFreq = warmth > 0.5 ? 261.63 : 220.0;
 
           let brown = 0;
           let lp = 0;
@@ -1227,19 +1435,38 @@
             const crackle = Math.random() > 0.996 ? white * 0.8 : 0;
             const staticSig = (lp * 0.35 + crackle * 0.25) * (0.06 + noise * 0.35 + offSignal * 0.42);
 
-            let pad = 0;
-            for (let k = 0; k < freqs.length; k++) {
-              // Align harmonic cycles gently with loop window to reduce seam
-              const f = Math.round(freqs[k] * dur) / dur;
-              pad += Math.sin(2 * Math.PI * f * t) * (k === 0 ? 0.32 : 0.18);
+            let musical = 0;
+            if (tone === 'pad') {
+              for (let k = 0; k < freqs.length; k++) {
+                const f = Math.round(freqs[k] * dur) / dur;
+                musical += Math.sin(2 * Math.PI * f * t) * (k === 0 ? 0.32 : 0.18);
+              }
+              musical *= (0.24 + warmth * 0.42) * clarity;
+            } else if (tone === 'musicbox') {
+              for (let n = 0; n < boxNotes.length; n++) {
+                const t0 = n * 0.72 + 0.1;
+                if (t >= t0) {
+                  const dt = t - t0;
+                  const env = Math.min(1, dt / 0.008) * Math.exp(-dt * 2.8);
+                  const fn = boxNotes[n];
+                  musical += (Math.sin(2 * Math.PI * fn * dt) + 0.3 * Math.sin(4 * Math.PI * fn * dt)) * 0.22 * env;
+                }
+              }
+              musical *= (0.28 + 0.72 * clarity);
+            } else if (tone === 'beacon') {
+              const dt = t - 0.15;
+              if (dt >= 0) {
+                const env = Math.min(1, dt / 0.05) * Math.exp(-dt * 1.15);
+                musical = (Math.sin(2 * Math.PI * bellFreq * dt) + 0.32 * Math.sin(2 * Math.PI * bellFreq * 1.5 * dt)) * 0.28 * env;
+                musical *= (0.28 + 0.72 * clarity);
+              }
             }
-            pad *= (0.24 + warmth * 0.42) * clarity;
 
             let env = 1;
             if (i < fadeSamples) env = i / fadeSamples;
             else if (i > len - fadeSamples) env = (len - i) / fadeSamples;
 
-            samples[i] = Math.tanh((rain + staticSig + pad) * 0.95) * env;
+            samples[i] = Math.tanh((rain + staticSig + musical) * 0.95) * env;
           }
           return encodeWavDataUrl(samples, sr);
         }
@@ -1252,7 +1479,8 @@
             return;
           }
           this.elLoop.volume = Math.max(0, Math.min(1, state.volume));
-          const key = `${Math.round(params.nature/10)}-${Math.round(params.noise/10)}-${Math.round(params.warmth/10)}-${Math.round(lock*5)}-${state.view}`;
+          const tone = getTone(params);
+          const key = `${tone}-${Math.round(params.nature/10)}-${Math.round(params.noise/10)}-${Math.round(params.warmth/10)}-${Math.round(lock*5)}-${state.view}`;
 
           const apply = () => {
             if (!state.audioActive && !state.previewActive) return;
@@ -1293,14 +1521,21 @@
         }
 
         update(params, lock, active) {
+          const tone = getTone(params);
+          const prevTone = this.currentTone;
+          this.currentTone = tone;
+          this.isPlaying = active;
+
           if (!this.ready) return;
           if (this.mode === 'wav') {
+            this._stopMelody();
             this._updateWav(params, lock, active);
             return;
           }
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
           if (!active) {
+            this._stopMelody();
             this.master.gain.setTargetAtTime(0.0001, now, 0.12);
             return;
           }
@@ -1313,6 +1548,8 @@
 
           const clarity = state.view === 'tx' ? 1 : (0.22 + 0.78 * lock);
           const offSignal = state.view === 'tx' ? 0 : (1 - lock);
+          this.currentClarity = clarity;
+          this.currentWarmth = warmth;
 
           this.rainGain.gain.setTargetAtTime(nature * (0.35 + 0.55 * clarity), now, 0.08);
           this.rainFilter.frequency.setTargetAtTime(380 + nature * 920 + warmth * 320, now, 0.1);
@@ -1331,7 +1568,23 @@
             osc.frequency.setTargetAtTime(baseFreqs[i], now, 0.2);
           });
           this.padFilter.frequency.setTargetAtTime(360 + warmth * 840, now, 0.15);
-          this.padGain.gain.setTargetAtTime((0.24 + warmth * 0.42) * clarity, now, 0.1);
+
+          // Switch musical layer cleanly by tone variation
+          if (tone === 'pad') {
+            this.padGain.gain.setTargetAtTime((0.24 + warmth * 0.42) * clarity, now, 0.1);
+            this._stopMelody();
+          } else if (tone === 'musicbox' || tone === 'beacon') {
+            // Leave a whisper-quiet bed beneath music box / lighthouse bell
+            this.padGain.gain.setTargetAtTime((tone === 'musicbox' ? 0.05 : 0.07) * clarity, now, 0.18);
+            if (prevTone !== tone) {
+              this._stopMelody();
+            }
+            this._ensureMelody();
+          } else {
+            // Pure ambient: waves, rain & radio static only
+            this.padGain.gain.setTargetAtTime(0.0001, now, 0.14);
+            this._stopMelody();
+          }
         }
 
         getLiveWaveform() {
@@ -1449,12 +1702,14 @@
       }
 
       function describeMood(p) {
-        if (p.nature > 68 && p.warmth < 55) return '雨と遠い波';
-        if (p.nature > 65 && p.warmth >= 55) return '温かい夜の潮騒';
-        if (p.noise > 55) return '砂嵐のすき間の記憶';
-        if (p.warmth > 72) return '灯台のような温もり';
-        if (p.warmth < 35) return '澄んだ夜風と静寂';
-        return '星降る静寂と遠い波';
+        const t = getTone(p);
+        let base = '星降る静寂と遠い波';
+        if (p.nature > 68 && p.warmth < 55) base = '雨と遠い波';
+        else if (p.nature > 65 && p.warmth >= 55) base = '温かい夜の潮騒';
+        else if (p.noise > 55) base = '砂嵐のすき間の記憶';
+        else if (p.warmth > 72) base = '灯りのともる静かな夜';
+        else if (p.warmth < 35) base = '澄んだ夜風と静寂';
+        return `${TONE_LABELS[t]} · ${base}`;
       }
 
       function scrambleText(str, lock) {
@@ -1612,7 +1867,7 @@
             state.targetFreq = parseFloat(btn.getAttribute('data-jump'));
             const match = arrived.find(a => Math.abs(a.freq - state.targetFreq) < 0.05);
             if (match) {
-              state.rxParams = { ...match.params };
+              state.rxParams = { ...match.params, tone: getTone(match.params) };
               renderAllKnobs();
             }
           });
@@ -1710,6 +1965,34 @@
         return { obj: scope === 'rx' ? state.rxParams : state.txParams, key, scope };
       }
 
+      function renderTonePills() {
+        document.querySelectorAll('.tone-pill').forEach(btn => {
+          const scope = btn.getAttribute('data-tone-scope');
+          const tone = btn.getAttribute('data-tone');
+          const cur = scope === 'rx' ? getTone(state.rxParams) : getTone(state.txParams);
+          btn.classList.toggle('active', cur === tone);
+          btn.setAttribute('aria-pressed', cur === tone);
+        });
+      }
+
+      document.querySelectorAll('.tone-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const scope = btn.getAttribute('data-tone-scope');
+          const tone = btn.getAttribute('data-tone');
+          if (scope === 'rx') {
+            state.rxParams.tone = tone;
+          } else {
+            state.txParams.tone = tone;
+          }
+          renderAllKnobs();
+          if (state.audioActive || state.previewActive) {
+            audio.ensure();
+            syncAudio();
+          }
+          showToast(`音色を「${TONE_LABELS[tone]}」に切り替えました`);
+        });
+      });
+
       function renderAllKnobs() {
         document.querySelectorAll('[data-knob]').forEach(el => {
           const id = el.getAttribute('data-knob');
@@ -1720,6 +2003,7 @@
           const valEl = document.querySelector(`[data-knob-val="${id}"]`);
           if (valEl) valEl.textContent = `${v}%`;
         });
+        renderTonePills();
         $('txMoodPreview').textContent = describeMood(state.txParams);
         syncAudio();
       }
@@ -1756,9 +2040,9 @@
       $('syncPresetBtn').addEventListener('click', () => {
         const sig = computeSignal(state.freq);
         if (sig.entry && sig.lock > 0.25) {
-          state.rxParams = { ...sig.entry.params };
+          state.rxParams = { ...sig.entry.params, tone: getTone(sig.entry.params) };
           renderAllKnobs();
-          showToast(`漂流瓶 #${sig.entry.id} の当時の音響に同期しました`);
+          showToast(`漂流瓶 #${sig.entry.id} の音（${TONE_LABELS[state.rxParams.tone]}）に同期しました`);
         } else {
           showToast('先に漂着した信号へチューニングしてください');
         }
@@ -1803,13 +2087,16 @@
         updatePlayBtn();
         syncAudio();
         if (state.audioActive) {
-          audio.playChime('test');
+          if (getTone(state.rxParams) === 'pad') {
+            audio.playChime('test');
+          }
           setTimeout(() => {
             updatePlayBtn();
+            syncAudio();
             if (audio.mode === 'webaudio' && audio.ctx && audio.ctx.state !== 'running') {
               showToast('音声が一時停止中です。端末の消音設定やブラウザの許可を確認してください');
             }
-          }, 260);
+          }, 220);
         }
       });
 
@@ -1823,7 +2110,13 @@
         updatePreviewBtn();
         syncAudio();
         if (state.previewActive) {
-          audio.playChime('test');
+          if (getTone(state.txParams) === 'pad') {
+            audio.playChime('test');
+          }
+          setTimeout(() => {
+            updatePlayBtn();
+            syncAudio();
+          }, 220);
         }
       });
 
@@ -1991,7 +2284,7 @@
         audio.playChime('receive');
         switchView('rx');
         state.targetFreq = target.freq;
-        state.rxParams = { ...target.params };
+        state.rxParams = { ...target.params, tone: getTone(target.params) };
         renderAllKnobs();
         updateSealedBadge();
         renderOceanTimeline();
